@@ -138,8 +138,8 @@
         "pt": "Postos PT",
         "en": "Postos PT"
       },
-      "host": "nap.ocarroeletrico.com",
-      "url": "https://nap.ocarroeletrico.com/",
+      "host": "postos.ocarroeletrico.com",
+      "url": "https://postos.ocarroeletrico.com/",
       "repo": "https://github.com/CarregaErvilhas/nap-dashboard",
       "private": false,
       "colour": "#0284c7",
