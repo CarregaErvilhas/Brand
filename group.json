@@ -212,8 +212,8 @@
         }
       },
       "desc": {
-        "pt": "Onde ficam guardadas as fotos do olh'o'posto, com o mapa e o visualizador. É um servidor Panoramax, o software livre de fotos de rua que o OpenStreetMap usa, montado só para postos de carregamento.",
-        "en": "Where olh'o'posto's photos are stored, with the map and the viewer. It's a Panoramax server, the free street-photo software OpenStreetMap uses, set up for charging stations only."
+        "pt": "Onde ficam guardadas as fotos do olh'o'posto, com o mapa e o visualizador. É um servidor Panoramax, o software livre de fotos de rua que o OpenStreetMap usa, montado só para postos de carregamento e federado na rede Panoramax.",
+        "en": "Where olh'o'posto's photos are stored, with the map and the viewer. It's a Panoramax server, the free street-photo software OpenStreetMap uses, set up for charging stations only and federated with the Panoramax network."
       },
       "short": {
         "pt": "Onde ficam as fotos do olh'o'posto, com o mapa.",
