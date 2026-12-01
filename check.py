@@ -17,6 +17,7 @@ import re
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
+from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parent
 LANGS = ("pt", "en")
@@ -84,6 +85,14 @@ def check_group():
                 err(f"{where}: a private site needs a note saying why there is no link")
         elif not (isinstance(url, str) and url.startswith("https://") and url.endswith("/")):
             err(f"{where}: url must be https://.../")
+        else:
+            try:
+                parsed = urlsplit(url)
+            except ValueError as e:
+                err(f"{where}: malformed url ({e})")
+            else:
+                if parsed.hostname != s.get("host"):
+                    err(f"{where}: url host {parsed.hostname!r} differs from host {s.get('host')!r}")
         if not re.match(r"^#[0-9a-f]{6}$", str(s.get("colour", ""))):
             err(f"{where}: colour must be #rrggbb, lower case")
         if "name" in s.get("mascot", {}) and not str(s["mascot"]["name"]).strip():
@@ -162,22 +171,41 @@ def write_sums():
     (ROOT / "SHA256SUMS").write_text("\n".join(lines) + "\n")
 
 
+def has_symlink(root, rel):
+    cur = root
+    if cur.is_symlink():
+        return cur
+    for part in Path(rel).parts:
+        cur = cur / part
+        if cur.is_symlink():
+            return cur
+    return None
+
+
 def against(target, parts):
     target = Path(target)
+    if target.is_symlink():
+        err(f"{target}: must not be a symlink")
+        return
     for part in parts:
         if part not in PARTS:
             err(f"unknown part {part!r} (use {', '.join(PARTS)})")
             continue
         for f in PARTS[part]():
             copy = target / f
-            if not copy.is_file():
+            link = has_symlink(target, f)
+            if link is not None:
+                err(f"{link}: must not be a symlink")
+            elif not copy.is_file():
                 err(f"{copy}: missing (copy {f} from the kit)")
             elif sha256(copy) != sha256(ROOT / f):
                 err(f"{copy}: differs from the kit's {f}")
         if part == "grupo":
-            extra = {p.name for p in (target / "grupo").glob("*.svg")} - {Path(f).name for f in PARTS["grupo"]()}
-            for name in sorted(extra):
-                err(f"{target / 'grupo' / name}: not in the kit")
+            grupo_dir = target / "grupo"
+            if not grupo_dir.is_symlink() and grupo_dir.is_dir():
+                extra = {p.name for p in grupo_dir.glob("*.svg")} - {Path(f).name for f in PARTS["grupo"]()}
+                for name in sorted(extra):
+                    err(f"{grupo_dir / name}: not in the kit")
 
 
 def main(argv):
@@ -185,6 +213,7 @@ def main(argv):
         write_sums()
         return 0
     if argv[:1] == ["--against"] and len(argv) >= 2:
+        check_sums()
         against(argv[1], argv[2:] or list(PARTS))
     elif argv:
         print(__doc__.strip(), file=sys.stderr)

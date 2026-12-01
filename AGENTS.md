@@ -12,4 +12,4 @@ The group's brand: the guides (`VOZ.md`, `MASCOTES.md`, `NOMES.md`, `DESIGN.md`)
 - Mascots are brands, outside the MIT licence. Never relicense them, never add a mascot without its site's say.
 - Ship a change by tagging `vX.Y.Z` on `main`; untagged commits never reach the sites. Releases are the maintainer's call.
 - Commits need `git commit -s` (DCO). Merges are by PR into a protected `main`.
-- Public repo: no IPs, resource IDs, emails, account names, people's names or dates of our own changes.
+- Public repo: no IPs, resource IDs, personal emails, cloud account/org names, people's names or dates of our own changes (except `.github/CODEOWNERS` and public GitHub org URLs).

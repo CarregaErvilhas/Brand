@@ -50,8 +50,16 @@
   function key() { var b = bar(); return b && b.getAttribute('data-install-key'); }
   // localStorage can throw (private mode, blocked site data): then the banner
   // simply shows again next time.
-  function snoozed() { try { return Date.now() - Number(localStorage.getItem(key()) || 0) < SNOOZE; } catch (e) { return false; } }
-  function snooze() { try { if (key()) localStorage.setItem(key(), String(Date.now())); } catch (e) {} }
+  function snoozed() {
+    var k = key();
+    if (!k) return false;
+    try { return Date.now() - Number(localStorage.getItem(k) || 0) < SNOOZE; } catch (e) { return false; }
+  }
+  function snooze() {
+    var k = key();
+    if (!k) return;
+    try { localStorage.setItem(k, String(Date.now())); } catch (e) {}
+  }
   function hideBar() { var b = bar(); if (b) b.hidden = true; }
 
   function installed() {
@@ -103,10 +111,31 @@
     if (b.hasAttribute('data-install-open')) open();
     else if (b.hasAttribute('data-install-dismiss')) { snooze(); hideBar(); }
     else if (b.hasAttribute('data-install-close')) { var d = document.getElementById('install-dialog'); if (d) d.close(); }
-    else if (navigator.clipboard) {
-      navigator.clipboard.writeText(location.href).then(function () {
-        b.textContent = b.getAttribute('data-copied') || b.textContent;
-      }, function () {});
+    else if (b.hasAttribute('data-install-copy')) {
+      var orig = b.getAttribute('data-copy-label') || b.textContent;
+      if (!b.hasAttribute('data-copy-label')) b.setAttribute('data-copy-label', orig);
+      if (!b.hasAttribute('aria-live')) b.setAttribute('aria-live', 'polite');
+      var copied = function () {
+        var label = b.getAttribute('data-copied');
+        if (!label) return;
+        b.textContent = label;
+        clearTimeout(b._copyTimer);
+        b._copyTimer = setTimeout(function () { b.textContent = orig; }, 2500);
+      };
+      var selectUrl = function () {
+        var u = document.querySelector('#install-dialog [data-install-url]');
+        if (!u || !window.getSelection || !document.createRange) return;
+        var r = document.createRange();
+        r.selectNodeContents(u);
+        var s = window.getSelection();
+        s.removeAllRanges();
+        s.addRange(r);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(location.href).then(copied, selectUrl);
+      } else {
+        selectUrl();
+      }
     }
   });
 
@@ -115,7 +144,7 @@
     // Tapping outside closes the dialog: closedby="any" does it where it is
     // supported, this click does it in Safari.
     var d = document.getElementById('install-dialog');
-    if (d && !('closedBy' in HTMLDialogElement.prototype)) {
+    if (d && (typeof HTMLDialogElement === 'undefined' || !('closedBy' in HTMLDialogElement.prototype))) {
       d.addEventListener('click', function (ev) {
         if (ev.target !== d) return;
         var r = d.getBoundingClientRect();
@@ -130,4 +159,4 @@
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
-})(this);
+})(typeof globalThis !== 'undefined' ? globalThis : this);
