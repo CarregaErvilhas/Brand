@@ -30,7 +30,7 @@ A site's own voice stays in the site: the group page's title, lead and speech bu
 
 1. Add this repo as a submodule at `brand/`, and a `gitsubmodule` entry in the site's `.github/dependabot.yml`.
 2. Serve the files at the paths the site already uses, laid out like this repo (`grupo/`, `install.js`, `fonts/`). Where the site has a build or deploy step, copy them from `brand/` there; otherwise keep a committed copy.
-3. In CI, check out with submodules and run `python3 brand/check.py --against <served dir> <parts>`, where parts are any of `grupo`, `install`, `fonts`. It fails on a missing or different file and names it.
+3. In CI, check out with submodules and run `python3 brand/check.py --against <served dir> <parts>`, where `<parts>` is `grupo fonts` for reading sites without `install.js` (O Carro Elétrico, Voltaria) or `grupo install fonts` for PWA sites. It fails on a missing, symlinked or different file and names it.
 4. Read the texts and the order from `brand/group.json` instead of writing them into the page.
 
 The check compares against the submodule's pinned commit, never against this repo's latest, so a release here never turns a site red. A site moves when its submodule pointer moves.
@@ -58,4 +58,4 @@ A release is a `vX.Y.Z` tag on `main`. Dependabot's `gitsubmodule` updater propo
 
 ## Contributing
 
-Every commit carries a `Signed-off-by` line ([Developer Certificate of Origin](https://developercertificate.org/)); `git commit -s` adds it. CI checks it with the group's shared DCO workflow.
+See [CONTRIBUTING.md](CONTRIBUTING.md). Every commit carries a `Signed-off-by` line ([Developer Certificate of Origin](DCO)); `git commit -s` adds it. CI checks it with the group's shared DCO workflow.
