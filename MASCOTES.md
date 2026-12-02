@@ -29,7 +29,7 @@ As mascotes parecem da mesma família porque seguem as mesmas regras:
 | A caixa de arquivo | AmpereArchive | Caixa de arquivo roxa, de óculos, com um cronómetro | `#8b5cf6` |
 | (logótipo) | Panoramax | O logótipo do projeto Panoramax, sem cara: não é nosso e não se mexe | `#8f2a85` |
 
-**O Pic é a exceção.** Tem paleta própria (corpo `#F2B33D`, face `#15201C`, destaque `#2C4A6B`, objetiva `#E6E9EE`) e, em vez do raio, os raios do flash. Em tema escuro, o destaque passa a `#93AAD6`. Como `grupo/oop.svg` usa `@media (prefers-color-scheme: dark)` dentro do próprio SVG, carregado via `<img>` acompanha o tema do sistema/browser e não o botão manual de tema do site. As versões, os ícones e as regras dele estão em `Design/marca/LEIA-ME.md` no repositório do olh'o'posto.
+**O Pic é a exceção.** Tem paleta própria (corpo `#F2B33D`, face `#15201C`, destaque `#2C4A6B`, objetiva `#E6E9EE`) e, em vez do raio, os raios do flash. Em tema escuro, o destaque passa a `#93AAD6`. Como `grupo/oop.svg` usa `@media (prefers-color-scheme: dark)` dentro do próprio SVG, carregado via `<img>` acompanha o esquema de cores (`color-scheme`) definido na imagem ou num ascendente (ou o tema do sistema/browser, por omissão), em vez de herdar as variáveis/classes de tema da página. As versões, os ícones e as regras dele estão em `Design/marca/LEIA-ME.md` no repositório do olh'o'posto.
 
 ## Uma mascote nova
 
