@@ -3,8 +3,11 @@
 // markup, already in its language, and this script only decides what to show:
 //   [data-install-open]  buttons that start it (footer, banner); the page's CSS
 //                        shows them once <html data-install="ready">
-//   #install-bar         banner shown on phones, data-install-key = storage key
-//   #install-dialog      the steps, one [data-install-hint] block per browser
+//   #install-bar         banner shown on phones, data-install-key = storage key;
+//                        optional data-install-defer keeps it hidden on load
+//   #install-dialog      the steps, one [data-install-hint] block per browser;
+//                        optional [data-install-status] (role="status") for
+//                        accessible copy confirmation outside [data-install-copy]
 // Clicks are caught on the document, so a button the page draws later (the
 // CEME assistant redraws each screen) works too.
 //
@@ -76,6 +79,7 @@
       b.hidden = b.getAttribute('data-install-hint').split(' ').indexOf(hint) < 0;
     });
     each('#install-dialog [data-install-url]', function (u) { u.textContent = location.href; });
+    each('#install-dialog [data-install-status]', function (s) { s.textContent = ''; });
     if (!d.open) d.showModal();
   }
 
@@ -114,13 +118,19 @@
     else if (b.hasAttribute('data-install-copy')) {
       var orig = b.getAttribute('data-copy-label') || b.textContent;
       if (!b.hasAttribute('data-copy-label')) b.setAttribute('data-copy-label', orig);
-      if (!b.hasAttribute('aria-live')) b.setAttribute('aria-live', 'polite');
+      var scope = (b.closest && b.closest('[data-install-hint], [data-lang], [data-l]')) || document.getElementById('install-dialog');
+      var st = (scope && scope.querySelector('[data-install-status]')) || document.querySelector('#install-dialog [data-install-status]');
+      if (!st && !b.hasAttribute('aria-live')) b.setAttribute('aria-live', 'polite');
       var copied = function () {
         var label = b.getAttribute('data-copied');
         if (!label) return;
         b.textContent = label;
+        if (st) st.textContent = st.textContent === label ? label + '\u00a0' : label;
         clearTimeout(b._copyTimer);
-        b._copyTimer = setTimeout(function () { b.textContent = orig; }, 2500);
+        b._copyTimer = setTimeout(function () {
+          b.textContent = orig;
+          if (st) st.textContent = '';
+        }, 2500);
       };
       var selectUrl = function () {
         var u = document.querySelector('#install-dialog [data-install-url]');
@@ -142,19 +152,29 @@
   function init() {
     document.documentElement.setAttribute('data-install', 'ready');
     // Tapping outside closes the dialog: closedby="any" does it where it is
-    // supported, this click does it in Safari.
+    // supported; pointerdown + pointerup avoids closing on text-selection drags.
     var d = document.getElementById('install-dialog');
     if (d && (typeof HTMLDialogElement === 'undefined' || !('closedBy' in HTMLDialogElement.prototype))) {
-      d.addEventListener('click', function (ev) {
-        if (ev.target !== d) return;
+      var outside = function (ev) {
         var r = d.getBoundingClientRect();
-        if (ev.clientY < r.top || ev.clientY > r.bottom || ev.clientX < r.left || ev.clientX > r.right) d.close();
+        return ev.clientY < r.top || ev.clientY > r.bottom || ev.clientX < r.left || ev.clientX > r.right;
+      };
+      var downOutside = false;
+      d.addEventListener('pointerdown', function (ev) {
+        downOutside = (ev.pointerType !== 'mouse' || ev.button === 0) && outside(ev);
+      });
+      d.addEventListener('pointerup', function (ev) {
+        if (downOutside && outside(ev)) d.close();
+        downOutside = false;
+      });
+      d.addEventListener('pointercancel', function () {
+        downOutside = false;
       });
     }
     // The banner only on phones and tablets: on a computer Chrome and Edge show
     // their own install icon, and the footer button is enough.
     var b = bar();
-    if (b && hint !== 'desktop' && !snoozed()) b.hidden = false;
+    if (b && hint !== 'desktop' && !b.hasAttribute('data-install-defer') && !snoozed()) b.hidden = false;
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
