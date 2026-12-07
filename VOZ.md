@@ -39,7 +39,7 @@ O título diz o que eu faço e quem faz o resto. Os outros sites são "os vizinh
 
 ## Língua
 
-- **pt-PT, com o Acordo Ortográfico de 1990** (elétrico, objetiva, leem) em todo o texto em português dos sites, comentários de código em português e ficheiros Markdown do grupo, sem exceções.
+- **pt-PT, com o Acordo Ortográfico de 1990** (elétrico, objetiva, leem) em todo o texto em português dos sites, comentários de código em português e ficheiros Markdown do grupo, sem exceções. O Comparador CEME ainda usa grafia pré-AO90 fora da página do grupo, contra esta regra.
 - **Inglês britânico** nas versões em inglês: neighbours, maths, colour.
 - **Nomes como as entidades os escrevem:** MOBI.E (em maiúsculas), DGEG, UVE, NAP, CEME, OPC, DPC.
 - **Termos do glossário do Voltaria** (`glossario.md` no Voltaria). Os anglicismos que lá estão (wallbox, eMSP, kilowatt) usam-se; os outros não ("charging" não).
