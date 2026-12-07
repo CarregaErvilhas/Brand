@@ -6,8 +6,9 @@
 //   #install-bar         banner shown on phones, data-install-key = storage key;
 //                        optional data-install-defer keeps it hidden on load
 //   #install-dialog      the steps, one [data-install-hint] block per browser;
-//                        optional [data-install-status] (role="status") for
-//                        accessible copy confirmation outside [data-install-copy]
+//                        optional [data-install-status] (role="status") outside
+//                        [data-install-copy] and outside hidden [data-install-hint]
+//                        blocks (or inside each visible hint/language scope)
 // Clicks are caught on the document, so a button the page draws later (the
 // CEME assistant redraws each screen) works too.
 //
@@ -119,7 +120,12 @@
       var orig = b.getAttribute('data-copy-label') || b.textContent;
       if (!b.hasAttribute('data-copy-label')) b.setAttribute('data-copy-label', orig);
       var scope = (b.closest && b.closest('[data-install-hint], [data-lang], [data-l]')) || document.getElementById('install-dialog');
-      var st = (scope && scope.querySelector('[data-install-status]')) || document.querySelector('#install-dialog [data-install-status]');
+      var st = scope && scope.querySelector('[data-install-status]');
+      if (!st) {
+        each('#install-dialog [data-install-status]', function (el) {
+          if (!st && !el.hidden && !(el.closest && el.closest('[hidden]'))) st = el;
+        });
+      }
       if (!st && !b.hasAttribute('aria-live')) b.setAttribute('aria-live', 'polite');
       var copied = function () {
         var label = b.getAttribute('data-copied');
