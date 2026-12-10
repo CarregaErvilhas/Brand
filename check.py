@@ -16,6 +16,28 @@ import json
 import re
 import sys
 import xml.etree.ElementTree as ET
+import xml.parsers.expat
+
+
+def has_doctype(raw):
+    """True if the XML declares a DOCTYPE or an ENTITY; malformed XML is
+    left to the parser that follows, which reports it."""
+    class Found(Exception):
+        pass
+
+    def found(*_):
+        raise Found
+
+    p = xml.parsers.expat.ParserCreate()
+    p.StartDoctypeDeclHandler = found
+    p.EntityDeclHandler = found
+    try:
+        p.Parse(raw, True)
+    except Found:
+        return True
+    except xml.parsers.expat.ExpatError:
+        return False
+    return False
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -104,15 +126,26 @@ def check_group():
         m = s.get("mascot", {})
         text_pair(m.get("alt"), f"{where}.mascot.alt")
         f = m.get("file", "")
-        if f != f"grupo/{sid}.svg":
-            err(f"{where}: mascot file must be grupo/{sid}.svg")
+        if not ID.match(sid) or f != f"grupo/{sid}.svg":
+            # Never opened: a path not built from a valid id stays unread, so a
+            # pull request cannot use this check to probe other files.
+            err(f"{where}: mascot file must be grupo/<id>.svg")
+            continue
         used.add(f)
         path = ROOT / f
         if not path.is_file():
             err(f"{where}: {f} missing")
             continue
+        raw = path.read_bytes()
+        # ElementTree expands internal entities; a mascot needs neither a
+        # DOCTYPE nor an ENTITY, so either is refused before parsing. expat
+        # reads the declaration in the file's own encoding (UTF-16 too), which
+        # a byte search would miss.
+        if has_doctype(raw):
+            err(f"{f}: DOCTYPE or ENTITY not allowed")
+            continue
         try:
-            svg = ET.parse(path).getroot()
+            svg = ET.fromstring(raw)
         except ET.ParseError as e:
             err(f"{f}: not valid XML ({e})")
             continue
