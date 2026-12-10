@@ -104,15 +104,24 @@ def check_group():
         m = s.get("mascot", {})
         text_pair(m.get("alt"), f"{where}.mascot.alt")
         f = m.get("file", "")
-        if f != f"grupo/{sid}.svg":
-            err(f"{where}: mascot file must be grupo/{sid}.svg")
+        if not ID.match(sid) or f != f"grupo/{sid}.svg":
+            # Never opened: a path not built from a valid id stays unread, so a
+            # pull request cannot use this check to probe other files.
+            err(f"{where}: mascot file must be grupo/<id>.svg")
+            continue
         used.add(f)
         path = ROOT / f
         if not path.is_file():
             err(f"{where}: {f} missing")
             continue
+        raw = path.read_bytes()
+        # ElementTree expands internal entities; a mascot needs neither a
+        # DOCTYPE nor an ENTITY, so either is refused before parsing.
+        if re.search(rb"<!(?:DOCTYPE|ENTITY)", raw, re.I):
+            err(f"{f}: DOCTYPE or ENTITY not allowed")
+            continue
         try:
-            svg = ET.parse(path).getroot()
+            svg = ET.fromstring(raw)
         except ET.ParseError as e:
             err(f"{f}: not valid XML ({e})")
             continue
