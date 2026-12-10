@@ -16,6 +16,28 @@ import json
 import re
 import sys
 import xml.etree.ElementTree as ET
+import xml.parsers.expat
+
+
+def has_doctype(raw):
+    """True if the XML declares a DOCTYPE or an ENTITY; malformed XML is
+    left to the parser that follows, which reports it."""
+    class Found(Exception):
+        pass
+
+    def found(*_):
+        raise Found
+
+    p = xml.parsers.expat.ParserCreate()
+    p.StartDoctypeDeclHandler = found
+    p.EntityDeclHandler = found
+    try:
+        p.Parse(raw, True)
+    except Found:
+        return True
+    except xml.parsers.expat.ExpatError:
+        return False
+    return False
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -116,8 +138,10 @@ def check_group():
             continue
         raw = path.read_bytes()
         # ElementTree expands internal entities; a mascot needs neither a
-        # DOCTYPE nor an ENTITY, so either is refused before parsing.
-        if re.search(rb"<!(?:DOCTYPE|ENTITY)", raw, re.I):
+        # DOCTYPE nor an ENTITY, so either is refused before parsing. expat
+        # reads the declaration in the file's own encoding (UTF-16 too), which
+        # a byte search would miss.
+        if has_doctype(raw):
             err(f"{f}: DOCTYPE or ENTITY not allowed")
             continue
         try:
