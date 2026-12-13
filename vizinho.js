@@ -197,35 +197,53 @@
 
     // Refill with a freshly shuffled deck, avoiding repeating the previous pick
     // right away when more than one neighbour exists.
+    var lastId = safeGet(local, LAST_KEY);
     if (!queue.length) {
       queue = shuffle(ids, rng);
-      var lastId = safeGet(local, LAST_KEY);
-      if (queue.length > 1 && lastId && queue[0] === lastId) {
-        queue.push(queue.shift());
+    }
+
+    // Choose the first queued candidate that avoids both the referrer host and
+    // repeating the immediately preceding pick when possible.
+    var pickIdx = -1;
+    for (var p = 0; p < queue.length; p++) {
+      var cand = queue[p];
+      var isRef = refHost && normalizeHost(byId[cand].host) === refHost;
+      if (!isRef && (!lastId || cand !== lastId)) {
+        pickIdx = p;
+        break;
+      }
+    }
+    if (pickIdx < 0) {
+      for (var q = 0; q < queue.length; q++) {
+        var cand2 = queue[q];
+        if (!refHost || normalizeHost(byId[cand2].host) !== refHost) {
+          pickIdx = q;
+          break;
+        }
       }
     }
 
-    // Avoid advertising the site the visitor just arrived from, if another
-    // candidate is available.
-    if (refHost && queue.length > 1 && normalizeHost(byId[queue[0]].host) === refHost) {
-      queue.push(queue.shift());
-    } else if (refHost && queue.length === 1 && ids.length > 1 && normalizeHost(byId[queue[0]].host) === refHost) {
-      var prevId = safeGet(local, LAST_KEY);
+    var chosenId;
+    if (pickIdx >= 0) {
+      chosenId = queue.splice(pickIdx, 1)[0];
+    } else if (refHost && ids.length > 1) {
+      // Every queued item matches the referrer (e.g. single remaining item):
+      // pick an alternative outside the queue and keep the queued item for next visit.
       var alt = shuffle(ids, rng);
-      var pick = null;
+      var altPick = null;
       for (var m = 0; m < alt.length; m++) {
         if (normalizeHost(byId[alt[m]].host) !== refHost) {
-          if (!pick) pick = alt[m];
-          if (alt[m] !== prevId) {
-            pick = alt[m];
+          if (!altPick) altPick = alt[m];
+          if (!lastId || alt[m] !== lastId) {
+            altPick = alt[m];
             break;
           }
         }
       }
-      if (pick) queue.unshift(pick);
+      chosenId = altPick || queue.shift();
+    } else {
+      chosenId = queue.shift();
     }
-
-    var chosenId = queue.shift();
     safeSet(local, QUEUE_KEY, JSON.stringify(queue));
     safeSet(local, LAST_KEY, chosenId);
     safeSet(session, VISIT_KEY, chosenId);
@@ -665,7 +683,10 @@
       active = {
         kind: 'inline',
         updateLang: updateLang,
-        destroy: function () { aside.remove(); }
+        destroy: function () {
+          restoreFocusOutside(aside);
+          aside.remove();
+        }
       };
     }
 
@@ -856,6 +877,7 @@
           clearAutoTimer();
           if (revealTimer) { clearTimeout(revealTimer); revealTimer = null; }
           removeListeners();
+          restoreFocusOutside(aside);
           aside.remove();
         }
       };

@@ -175,6 +175,32 @@ test('pickNeighbour avoids advertising the referrer site even when it is last in
   assert.deepEqual(JSON.parse(local.getItem('oce.vizinho.queue')), ['ohmigo']);
 });
 
+test('pickNeighbour avoids both referrer and previous pick on queue refill', () => {
+  const v = loadVizinho();
+  // Run across many seeds with an empty queue, previous pick voltaria, and
+  // referrer ohmigo: every refill must avoid both voltaria and ohmigo.
+  for (let seed = 1; seed <= 40; seed++) {
+    const local = makeStorage({
+      'oce.vizinho.queue': JSON.stringify([]),
+      'oce.vizinho.last': 'voltaria'
+    });
+    const pick = v.pickNeighbour(GROUP.sites, {
+      currentId: 'carro',
+      referrer: 'https://ohmigo.ocarroeletrico.com/',
+      localStorage: local,
+      sessionStorage: makeStorage(),
+      rng: makeSeededRng(seed)
+    });
+    assert.notEqual(pick.id, 'ohmigo', `seed ${seed} picked referrer`);
+    assert.notEqual(pick.id, 'voltaria', `seed ${seed} repeated last pick`);
+    // Remaining queue retains all 5 unpicked neighbours (including ohmigo and voltaria).
+    const rest = JSON.parse(local.getItem('oce.vizinho.queue'));
+    assert.equal(rest.length, 5);
+    assert.ok(rest.includes('ohmigo'));
+    assert.ok(rest.includes('voltaria'));
+  }
+});
+
 test('pickNeighbour recovers from corrupt queue and throwing storage', () => {
   const v = loadVizinho();
   const corrupt = makeStorage({ 'oce.vizinho.queue': '{not json' });
