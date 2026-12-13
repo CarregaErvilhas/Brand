@@ -710,10 +710,10 @@
       };
 
       var copy = buildCopyNodes(site, data, lang, onDismiss);
-      bubbleBody.appendChild(copy.head);
-      bubbleBody.appendChild(copy.nameEl);
-      bubbleBody.appendChild(copy.shortEl);
-      bubbleBody.appendChild(copy.actions);
+      bubble.appendChild(copy.head);
+      bubble.appendChild(copy.nameEl);
+      bubble.appendChild(copy.shortEl);
+      bubble.appendChild(copy.actions);
 
       wrap.appendChild(pic);
       wrap.appendChild(bubble);
