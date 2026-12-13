@@ -256,6 +256,26 @@ test('parseNonNegInt and parsePosNum handle absent, empty, zero and invalid valu
   assert.equal(v.parsePosNum('14', 7), 14);
 });
 
+test('normalizeBaseUrl preserves explicit directory and enforces same-origin', () => {
+  const v = loadVizinho();
+  assert.equal(
+    v.normalizeBaseUrl('/brand', 'https://ocarroeletrico.com/vizinho.js', 'https://ocarroeletrico.com/en/'),
+    'https://ocarroeletrico.com/brand/'
+  );
+  assert.equal(
+    v.normalizeBaseUrl('/brand/', 'https://ocarroeletrico.com/vizinho.js', 'https://ocarroeletrico.com/en/'),
+    'https://ocarroeletrico.com/brand/'
+  );
+  assert.equal(
+    v.normalizeBaseUrl(null, 'https://voltaria.ocarroeletrico.com/vizinho.js', 'https://voltaria.ocarroeletrico.com/en/glossary/'),
+    'https://voltaria.ocarroeletrico.com/'
+  );
+  assert.equal(
+    v.normalizeBaseUrl('https://evil.example/brand', null, 'https://ocarroeletrico.com/'),
+    null
+  );
+});
+
 test('snooze respects expiry window and ignores throwing storage', () => {
   const v = loadVizinho();
   const local = makeStorage();

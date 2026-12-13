@@ -33,6 +33,14 @@ A site's own voice stays in the site: the group page's title, lead and speech bu
 2. Serve the files at the paths the site already uses, laid out like this repo (`grupo/`, `install.js`, `vizinho.js`, `vizinho.css`, `group.json`, `fonts/`). Where the site has a build or deploy step, copy them from `brand/` there; otherwise keep a committed copy.
 3. In CI, check out with submodules and run `python3 brand/check.py --against <served dir> <parts>`, where `<parts>` is `grupo fonts` (reading sites) or `grupo install fonts` (PWA sites), adding `vizinho` when the site serves the cross-promotion widget (`vizinho.js`, `vizinho.css`, `group.json`). It fails on a missing, symlinked or different file and names it.
 4. Read the texts and the order from `brand/group.json` instead of writing them into the page.
+5. On every page that should show the cross-promotion widget, load both the stylesheet and the script:
+
+   ```html
+   <link rel="stylesheet" href="/vizinho.css">
+   <script src="/vizinho.js" data-site="<id>" defer></script>
+   ```
+
+   Configure per-page behaviour (`data-mode`, `data-side`, `data-defer`, `data-delay`, `data-autoclose`, `data-snooze-days`, `data-base`) with `data-*` attributes on the `<script>` tag as documented in the header of `vizinho.js`.
 
 The check compares against the submodule's pinned commit, never against this repo's latest, so a release here never turns a site red. A site moves when its submodule pointer moves.
 

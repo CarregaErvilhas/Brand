@@ -268,6 +268,27 @@
     return isFinite(n) && n > 0 ? n : fallback;
   }
 
+  function normalizeBaseUrl(explicit, scriptSrc, pageHref) {
+    try {
+      var page = new URL(pageHref);
+      var u;
+      if (explicit) {
+        u = new URL(explicit, page);
+        if (u.pathname && !u.pathname.endsWith('/')) {
+          u.pathname += '/';
+        }
+        u.search = '';
+        u.hash = '';
+      } else {
+        u = new URL('./', new URL(scriptSrc || page.href, page));
+      }
+      if (u.origin !== page.origin) return null;
+      return u.href;
+    } catch (e) {
+      return null;
+    }
+  }
+
   var api = {
     normalizeHost: normalizeHost,
     extractHost: extractHost,
@@ -280,7 +301,8 @@
     isSnoozed: isSnoozed,
     setSnooze: setSnooze,
     parseNonNegInt: parseNonNegInt,
-    parsePosNum: parsePosNum
+    parsePosNum: parsePosNum,
+    normalizeBaseUrl: normalizeBaseUrl
   };
 
   if (typeof document === 'undefined') {
@@ -305,15 +327,7 @@
   }
 
   function resolveBaseUrl() {
-    var explicit = readAttr('data-base');
-    var raw = explicit || (scriptEl && scriptEl.src) || location.href;
-    try {
-      var u = new URL('./', new URL(raw, location.href));
-      if (u.origin !== location.origin) return null;
-      return u.href;
-    } catch (e) {
-      return null;
-    }
+    return normalizeBaseUrl(readAttr('data-base'), scriptEl && scriptEl.src, location.href);
   }
 
   function hasNoindexMeta() {
@@ -373,6 +387,7 @@
       clearTimeout(el._vizTimer);
       el._vizTimer = null;
     }
+    el.inert = false;
     el.removeAttribute('data-closing');
     el.hidden = false;
   }
@@ -385,9 +400,11 @@
       el._vizTimer = null;
     }
     if (el.hidden) {
+      el.inert = true;
       if (done) done();
       return;
     }
+    el.inert = true;
     if (prefersReducedMotion()) {
       el.removeAttribute('data-closing');
       el.hidden = true;
@@ -430,32 +447,48 @@
     Promise.allSettled(anims.map(function (a) { return a.finished; })).then(once);
   }
 
-  function restoreFocusOutside(container) {
-    var activeEl = document.activeElement;
-    if (!activeEl || !container || !container.contains(activeEl)) return;
-    var target = null;
-    var next = container.nextElementSibling;
-    if (next && next.querySelector) {
-      target = next.querySelector('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])');
-    }
-    if (!target) {
-      target = document.querySelector('main') || document.querySelector('footer') || document.body;
-    }
-    if (!target || container.contains(target)) return;
+  function tryFocus(target, allowTempTabIndex) {
+    if (!target || typeof target.focus !== 'function') return false;
     var addedTabIndex = false;
-    if (!target.hasAttribute('tabindex') && target.tabIndex < 0) {
+    if (allowTempTabIndex && !target.hasAttribute('tabindex') && target.tabIndex < 0) {
       target.setAttribute('tabindex', '-1');
       addedTabIndex = true;
     }
     try {
       target.focus({ preventScroll: true });
     } catch (e) {
-      target.focus();
+      try { target.focus(); } catch (e2) {}
     }
-    if (addedTabIndex) {
-      target.addEventListener('blur', function () {
-        target.removeAttribute('tabindex');
-      }, { once: true });
+    if (document.activeElement === target) {
+      if (addedTabIndex) {
+        target.addEventListener('blur', function () {
+          target.removeAttribute('tabindex');
+        }, { once: true });
+      }
+      return true;
+    }
+    if (addedTabIndex) target.removeAttribute('tabindex');
+    return false;
+  }
+
+  function restoreFocusOutside(container) {
+    var activeEl = document.activeElement;
+    if (!activeEl || !container || !container.contains(activeEl)) return;
+    var next = container.nextElementSibling;
+    if (next && next.querySelectorAll) {
+      var nodes = next.querySelectorAll('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])');
+      for (var i = 0; i < nodes.length; i++) {
+        if (!container.contains(nodes[i]) && tryFocus(nodes[i], false)) return;
+      }
+    }
+    var landmarks = [
+      document.querySelector('main'),
+      document.querySelector('footer'),
+      document.body
+    ];
+    for (var j = 0; j < landmarks.length; j++) {
+      var lm = landmarks[j];
+      if (lm && !container.contains(lm) && tryFocus(lm, true)) return;
     }
   }
 
@@ -585,6 +618,7 @@
       .then(function (res) { return res && res.ok ? res.json() : null; })
       .then(function (data) {
         if (!data || !Array.isArray(data.sites)) return;
+        if (isSnoozed(localStore, snoozeDays)) return;
         mount(data, baseUrl, mode, snoozeDays, localStore, sessionStore);
       })
       .catch(function () {});
@@ -616,10 +650,25 @@
     var dismissed = false;
     var langObserver = null;
     var installObserver = null;
+    var shortMql = null;
+    var onShortChange = null;
+
+    function stopShortWatcher() {
+      if (shortMql && onShortChange) {
+        if (typeof shortMql.removeEventListener === 'function') {
+          shortMql.removeEventListener('change', onShortChange);
+        } else if (typeof shortMql.removeListener === 'function') {
+          shortMql.removeListener(onShortChange);
+        }
+      }
+      shortMql = null;
+      onShortChange = null;
+    }
 
     function cleanupObservers() {
       if (langObserver) { langObserver.disconnect(); langObserver = null; }
       if (installObserver) { installObserver.disconnect(); installObserver = null; }
+      stopShortWatcher();
     }
 
     function renderInline() {
@@ -747,6 +796,9 @@
           showElement(bubble);
           scheduleAutoClose(autoCloseMs);
         } else {
+          if (bubble.contains(document.activeElement)) {
+            toggle.focus();
+          }
           hideElement(bubble);
         }
       }
@@ -796,8 +848,8 @@
         if (ev.key === 'Escape' && aside.getAttribute('data-state') === 'open') {
           ev.stopPropagation();
           manuallyOpened = false;
-          setExpanded(false);
           toggle.focus();
+          setExpanded(false);
         }
       });
 
@@ -848,8 +900,18 @@
         if (revealTimer) { clearTimeout(revealTimer); revealTimer = null; }
         root.removeEventListener('scroll', onScrollReveal);
 
-        if (isInstallBarVisible() || isShortViewport()) {
+        if (isSnoozed(localStore, snoozeDays)) {
+          dismissed = true;
+          cleanupObservers();
           removeListeners();
+          aside.remove();
+          active = null;
+          return;
+        }
+
+        if (isInstallBarVisible() || (mode === 'auto' && isShortViewport())) {
+          removeListeners();
+          stopShortWatcher();
           aside.remove();
           active = null;
           if (mode === 'auto') renderInline();
@@ -870,12 +932,27 @@
       root.addEventListener('scroll', onScrollReveal, { passive: true });
       revealTimer = setTimeout(reveal, delayMs);
 
+      if (mode === 'auto' && typeof matchMedia === 'function') {
+        shortMql = matchMedia('(max-height: 460px)');
+        onShortChange = function (ev) {
+          if (ev.matches && active && active.kind === 'float') {
+            renderInline();
+          }
+        };
+        if (typeof shortMql.addEventListener === 'function') {
+          shortMql.addEventListener('change', onShortChange);
+        } else if (typeof shortMql.addListener === 'function') {
+          shortMql.addListener(onShortChange);
+        }
+      }
+
       active = {
         kind: 'float',
         updateLang: updateLang,
         destroy: function () {
           clearAutoTimer();
           if (revealTimer) { clearTimeout(revealTimer); revealTimer = null; }
+          stopShortWatcher();
           removeListeners();
           restoreFocusOutside(aside);
           aside.remove();
