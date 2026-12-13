@@ -168,10 +168,14 @@
     var refHost = extractHost(opts.referrer || '');
     var rng = opts.rng || Math.random;
 
-    // Keep the same neighbour throughout one visit (across internal pages).
+    // Keep the same neighbour throughout one visit (across internal pages),
+    // unless the visitor returned from that exact neighbour and another exists.
     var visitId = safeGet(session, VISIT_KEY);
     if (visitId && byId[visitId]) {
-      return byId[visitId];
+      var savedIsRef = refHost && normalizeHost(byId[visitId].host) === refHost;
+      if (!savedIsRef || ids.length <= 1) {
+        return byId[visitId];
+      }
     }
 
     // Load remaining queue from localStorage, dropping stale or unknown ids.
@@ -204,46 +208,36 @@
 
     // Choose the first queued candidate that avoids both the referrer host and
     // repeating the immediately preceding pick when possible.
-    var pickIdx = -1;
-    for (var p = 0; p < queue.length; p++) {
-      var cand = queue[p];
-      var isRef = refHost && normalizeHost(byId[cand].host) === refHost;
-      if (!isRef && (!lastId || cand !== lastId)) {
-        pickIdx = p;
-        break;
+    function findCandidate(list) {
+      for (var p = 0; p < list.length; p++) {
+        var cand = list[p];
+        var isRef = refHost && normalizeHost(byId[cand].host) === refHost;
+        if (!isRef && (!lastId || cand !== lastId)) return p;
       }
-    }
-    if (pickIdx < 0) {
-      for (var q = 0; q < queue.length; q++) {
-        var cand2 = queue[q];
-        if (!refHost || normalizeHost(byId[cand2].host) !== refHost) {
-          pickIdx = q;
-          break;
-        }
+      for (var q = 0; q < list.length; q++) {
+        var cand2 = list[q];
+        if (!refHost || normalizeHost(byId[cand2].host) !== refHost) return q;
       }
+      return -1;
     }
 
-    var chosenId;
-    if (pickIdx >= 0) {
-      chosenId = queue.splice(pickIdx, 1)[0];
-    } else if (refHost && ids.length > 1) {
+    var pickIdx = findCandidate(queue);
+    if (pickIdx < 0 && refHost && ids.length > 1) {
       // Every queued item matches the referrer (e.g. single remaining item):
-      // pick an alternative outside the queue and keep the queued item for next visit.
-      var alt = shuffle(ids, rng);
-      var altPick = null;
-      for (var m = 0; m < alt.length; m++) {
-        if (normalizeHost(byId[alt[m]].host) !== refHost) {
-          if (!altPick) altPick = alt[m];
-          if (!lastId || alt[m] !== lastId) {
-            altPick = alt[m];
-            break;
-          }
-        }
+      // keep it queued for a later visit from another referrer, and append a
+      // persisted shuffled deck of the remaining alternatives so repeated
+      // visits from the same referrer still rotate fairly.
+      var inQueue = Object.create(null);
+      for (var n = 0; n < queue.length; n++) inQueue[queue[n]] = true;
+      var others = [];
+      for (var o = 0; o < ids.length; o++) {
+        if (!inQueue[ids[o]]) others.push(ids[o]);
       }
-      chosenId = altPick || queue.shift();
-    } else {
-      chosenId = queue.shift();
+      queue = queue.concat(shuffle(others, rng));
+      pickIdx = findCandidate(queue);
     }
+
+    var chosenId = pickIdx >= 0 ? queue.splice(pickIdx, 1)[0] : queue.shift();
     safeSet(local, QUEUE_KEY, JSON.stringify(queue));
     safeSet(local, LAST_KEY, chosenId);
     safeSet(session, VISIT_KEY, chosenId);
@@ -543,7 +537,7 @@
 
     function applyLang(nextLang) {
       var neighbourLabel = labelFor(data, 'neighbour', nextLang, nextLang === 'en' ? 'From the group' : 'Vizinho do grupo');
-      var dismissLabel = labelFor(data, 'dismiss', nextLang, nextLang === 'en' ? 'Dismiss suggestion' : 'Fechar sugestao');
+      var dismissLabel = labelFor(data, 'dismiss', nextLang, nextLang === 'en' ? 'Dismiss suggestion' : 'Fechar sugest\u00e3o');
       var openLabel = labelFor(data, 'open', nextLang, nextLang === 'en' ? 'Open the site' : 'Abrir o site');
       kicker.textContent = neighbourLabel;
       closeBtn.setAttribute('aria-label', dismissLabel);
@@ -650,8 +644,14 @@
     var dismissed = false;
     var langObserver = null;
     var installObserver = null;
+    var installInsertObserver = null;
     var shortMql = null;
     var onShortChange = null;
+
+    function stopInstallWatchers() {
+      if (installObserver) { installObserver.disconnect(); installObserver = null; }
+      if (installInsertObserver) { installInsertObserver.disconnect(); installInsertObserver = null; }
+    }
 
     function stopShortWatcher() {
       if (shortMql && onShortChange) {
@@ -667,12 +667,19 @@
 
     function cleanupObservers() {
       if (langObserver) { langObserver.disconnect(); langObserver = null; }
-      if (installObserver) { installObserver.disconnect(); installObserver = null; }
+      stopInstallWatchers();
       stopShortWatcher();
     }
 
     function renderInline() {
       if (dismissed || (active && active.kind === 'inline')) return;
+      if (isSnoozed(localStore, snoozeDays)) {
+        dismissed = true;
+        cleanupObservers();
+        if (active && active.destroy) active.destroy();
+        active = null;
+        return;
+      }
       if (active && active.destroy) active.destroy();
 
       var anchor = findInlineAnchor();
@@ -703,10 +710,10 @@
       };
 
       var copy = buildCopyNodes(site, data, lang, onDismiss);
-      bubble.appendChild(copy.head);
-      bubble.appendChild(copy.nameEl);
-      bubble.appendChild(copy.shortEl);
-      bubble.appendChild(copy.actions);
+      bubbleBody.appendChild(copy.head);
+      bubbleBody.appendChild(copy.nameEl);
+      bubbleBody.appendChild(copy.shortEl);
+      bubbleBody.appendChild(copy.actions);
 
       wrap.appendChild(pic);
       wrap.appendChild(bubble);
@@ -763,6 +770,10 @@
       bubble.id = bubbleId;
       bubble.hidden = true;
 
+      var bubbleBody = document.createElement('div');
+      bubbleBody.className = 'viz-bubble-body';
+      bubble.appendChild(bubbleBody);
+
       var autoTimer = null;
       var revealTimer = null;
       var revealed = false;
@@ -816,10 +827,10 @@
       }
 
       var copy = buildCopyNodes(site, data, lang, onDismiss);
-      bubble.appendChild(copy.head);
-      bubble.appendChild(copy.nameEl);
-      bubble.appendChild(copy.shortEl);
-      bubble.appendChild(copy.actions);
+      bubbleBody.appendChild(copy.head);
+      bubbleBody.appendChild(copy.nameEl);
+      bubbleBody.appendChild(copy.shortEl);
+      bubbleBody.appendChild(copy.actions);
 
       // Toggle comes first in DOM for natural keyboard tab order; CSS reverses
       // visual order on right-docked and stacked mobile layouts.
@@ -861,14 +872,14 @@
       aside.addEventListener('pointerleave', function () {
         isHovered = false;
         if (aside.getAttribute('data-state') === 'open' && !manuallyOpened && autoCloseMs && !isInteracting()) {
-          scheduleAutoClose(Math.min(autoCloseMs, 4000));
+          scheduleAutoClose(autoCloseMs);
         }
       });
       aside.addEventListener('focusout', function (ev) {
         if (!aside.contains(ev.relatedTarget) &&
             aside.getAttribute('data-state') === 'open' &&
             !manuallyOpened && autoCloseMs && !isHovered) {
-          scheduleAutoClose(Math.min(autoCloseMs, 4000));
+          scheduleAutoClose(autoCloseMs);
         }
       });
 
@@ -919,6 +930,7 @@
         }
         watchInstallBar();
 
+        mobile = isMobileViewport();
         showElement(aside);
         // Desktop opens with the mini-bubble (auto-collapsing to peek);
         // mobile starts collapsed as the peeking mascot only.
@@ -952,6 +964,7 @@
         destroy: function () {
           clearAutoTimer();
           if (revealTimer) { clearTimeout(revealTimer); revealTimer = null; }
+          stopInstallWatchers();
           stopShortWatcher();
           removeListeners();
           restoreFocusOutside(aside);
@@ -960,24 +973,44 @@
       };
     }
 
+    function handleInstallBarVisible() {
+      if (!isInstallBarVisible() || !active || active.kind !== 'float') return;
+      if (mode === 'auto') {
+        renderInline();
+      } else {
+        active.destroy();
+        active = null;
+      }
+    }
+
     function watchInstallBar() {
       if (installObserver || mode === 'inline' || typeof MutationObserver !== 'function') return;
       var bar = document.getElementById('install-bar');
-      if (!bar) return;
-      installObserver = new MutationObserver(function () {
-        if (isInstallBarVisible() && active && active.kind === 'float') {
-          if (mode === 'auto') {
-            renderInline();
-          } else {
-            active.destroy();
-            active = null;
-          }
+      if (bar) {
+        if (installInsertObserver) {
+          installInsertObserver.disconnect();
+          installInsertObserver = null;
         }
-      });
-      installObserver.observe(bar, {
-        attributes: true,
-        attributeFilter: ['hidden']
-      });
+        handleInstallBarVisible();
+        if (!active || active.kind !== 'float') return;
+        installObserver = new MutationObserver(handleInstallBarVisible);
+        installObserver.observe(bar, {
+          attributes: true,
+          attributeFilter: ['hidden']
+        });
+        return;
+      }
+      if (!installInsertObserver && document.body) {
+        installInsertObserver = new MutationObserver(function () {
+          if (document.getElementById('install-bar')) {
+            watchInstallBar();
+          }
+        });
+        installInsertObserver.observe(document.body, {
+          childList: true,
+          subtree: true
+        });
+      }
     }
 
     // Decide initial mode: explicit inline, or auto-fallback when deferred,

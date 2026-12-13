@@ -188,21 +188,30 @@
   pointer-events: auto;
   inline-size: min(296px, calc(100vw - 100px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)));
   min-inline-size: 0;
-  padding: 14px 16px;
+  padding: 0;
   border-radius: var(--viz-radius);
   border: 1px solid var(--viz-line);
   background: var(--viz-bg);
   color: var(--viz-fg);
   box-shadow: var(--viz-shadow);
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
   opacity: 1;
   translate: 0 0;
   scale: 1;
   transform-origin: bottom right;
   transition: display 0.22s, opacity 0.22s ease-out, translate 0.22s ease-out, scale 0.22s ease-out;
   transition-behavior: allow-discrete;
+}
+
+.viz-bubble-body {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 14px 16px;
+  border-radius: inherit;
+  max-block-size: calc(100vh - 32px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  max-block-size: calc(100dvh - 32px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .viz-float[data-side="left"] .viz-bubble {
@@ -288,6 +297,11 @@
 
   .viz-bubble {
     inline-size: min(304px, calc(100vw - 32px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)));
+  }
+
+  .viz-bubble-body {
+    max-block-size: calc(100vh - 104px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+    max-block-size: calc(100dvh - 104px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
   }
 
   .viz-bubble::before {

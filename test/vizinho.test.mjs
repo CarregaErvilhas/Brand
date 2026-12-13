@@ -171,8 +171,72 @@ test('pickNeighbour avoids advertising the referrer site even when it is last in
   });
   assert.notEqual(pick.id, 'ohmigo');
   assert.notEqual(pick.id, 'nap');
-  // ohmigo stays queued for the next visit.
-  assert.deepEqual(JSON.parse(local.getItem('oce.vizinho.queue')), ['ohmigo']);
+  // ohmigo stays pending at the head of the queue alongside the remaining
+  // shuffled alternatives for repeated visits from the same referrer.
+  const rest = JSON.parse(local.getItem('oce.vizinho.queue'));
+  assert.equal(rest[0], 'ohmigo');
+  assert.equal(rest.length, 5);
+  assert.ok(!rest.includes(pick.id));
+});
+
+test('pickNeighbour rotates all alternatives across repeated visits from the same referrer', () => {
+  const v = loadVizinho();
+  const local = makeStorage({
+    'oce.vizinho.queue': JSON.stringify(['ohmigo']),
+    'oce.vizinho.last': 'nap'
+  });
+  const rng = makeSeededRng(17);
+
+  const seen = [];
+  for (let i = 0; i < 5; i++) {
+    const pick = v.pickNeighbour(GROUP.sites, {
+      currentId: 'carro',
+      referrer: 'https://ohmigo.ocarroeletrico.com/',
+      localStorage: local,
+      sessionStorage: makeStorage(),
+      rng
+    });
+    assert.notEqual(pick.id, 'ohmigo');
+    seen.push(pick.id);
+  }
+  assert.equal(new Set(seen).size, 5);
+
+  // Next visit from a different referrer picks the pending ohmigo.
+  const next = v.pickNeighbour(GROUP.sites, {
+    currentId: 'carro',
+    referrer: '',
+    localStorage: local,
+    sessionStorage: makeStorage(),
+    rng
+  });
+  assert.equal(next.id, 'ohmigo');
+});
+
+test('pickNeighbour replaces saved session neighbour when returning from that same site', () => {
+  const v = loadVizinho();
+  const local = makeStorage();
+  const session = makeStorage({ 'oce.vizinho.visit': 'ohmigo' });
+
+  // Internal navigation keeps ohmigo.
+  const internal = v.pickNeighbour(GROUP.sites, {
+    currentId: 'carro',
+    referrer: 'https://ocarroeletrico.com/carregar-em-casa/',
+    localStorage: local,
+    sessionStorage: session,
+    rng: makeSeededRng(19)
+  });
+  assert.equal(internal.id, 'ohmigo');
+
+  // Returning from ohmigo in the same tab picks and saves another neighbour.
+  const returned = v.pickNeighbour(GROUP.sites, {
+    currentId: 'carro',
+    referrer: 'https://ohmigo.ocarroeletrico.com/',
+    localStorage: local,
+    sessionStorage: session,
+    rng: makeSeededRng(19)
+  });
+  assert.notEqual(returned.id, 'ohmigo');
+  assert.equal(session.getItem('oce.vizinho.visit'), returned.id);
 });
 
 test('pickNeighbour avoids both referrer and previous pick on queue refill', () => {
