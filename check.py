@@ -5,9 +5,10 @@
   check.py --write-sums          rewrite SHA256SUMS after changing a file
   check.py --against DIR [PART]  compare a site's served copy with this kit
 
-PART is any of grupo, install, fonts (default: all three). DIR is the folder a
-site serves these files from, laid out like the kit: DIR/grupo/*.svg,
-DIR/install.js, DIR/fonts/. Every site of the group already uses that layout.
+PART is any of grupo, install, fonts, vizinho (default: all four). DIR is the
+folder a site serves these files from, laid out like the kit: DIR/grupo/*.svg,
+DIR/install.js, DIR/fonts/, DIR/vizinho.js, DIR/vizinho.css, DIR/group.json.
+Every site of the group already uses that layout.
 
 Stdlib only, so any consumer's CI can run it from the submodule.
 """
@@ -47,7 +48,15 @@ PARTS = {
     "grupo": lambda: sorted(p.relative_to(ROOT).as_posix() for p in (ROOT / "grupo").glob("*.svg")),
     "install": lambda: ["install.js"],
     "fonts": lambda: ["fonts/nunito-latin.woff2", "fonts/OFL-Nunito.txt"],
+    "vizinho": lambda: ["vizinho.js", "vizinho.css", "group.json"],
 }
+BANNED_JS_SINKS = re.compile(
+    r"\b(innerHTML|outerHTML|insertAdjacentHTML|document\.write|eval)\b|\bnew\s+Function\b|\bFunction\s*\("
+)
+INLINE_STYLE_WRITE = re.compile(
+    r"\.style\s*[.=]|setAttribute\s*\(\s*['\"]style['\"]"
+)
+VIZ_COLOUR_RULE = re.compile(r"^\.viz-m-([a-z][a-z0-9]*)\s*\{\s*--c:\s*(#[0-9a-f]{6});\s*\}$", re.M)
 ID = re.compile(r"^[a-z][a-z0-9]*$")
 
 errors = []
@@ -62,7 +71,7 @@ def sha256(path):
 
 
 def shipped():
-    return [f for part in PARTS.values() for f in part()] + ["group.json"]
+    return list(dict.fromkeys([f for part in PARTS.values() for f in part()] + ["group.json"]))
 
 
 def text_pair(value, where):
@@ -83,7 +92,7 @@ def check_group():
         return
     if data.get("schema") != 1:
         err("group.json: schema must be 1")
-    for key in ("open", "here", "code", "private"):
+    for key in ("open", "here", "code", "private", "neighbour", "dismiss"):
         text_pair(data.get("labels", {}).get(key), f"labels.{key}")
     seen, used = set(), set()
     for i, s in enumerate(data.get("sites", [])):
@@ -97,6 +106,8 @@ def check_group():
         for key in ("short", "note"):
             if key in s:
                 text_pair(s[key], f"{where}.{key}")
+        if not s.get("private") and "short" not in s:
+            err(f"{where}: public site needs a short description for vizinho")
         if not isinstance(s.get("private"), bool):
             err(f"{where}: private must be true or false")
         url = s.get("url")
@@ -172,6 +183,39 @@ def check_files():
     elif not js.read_bytes().isascii():
         # Keeps the comments in English and the file identical on every site.
         err("install.js: non-ASCII bytes")
+    vjs = ROOT / "vizinho.js"
+    if not vjs.is_file():
+        err("vizinho.js: missing")
+    else:
+        raw_vjs = vjs.read_bytes()
+        if not raw_vjs.isascii():
+            err("vizinho.js: non-ASCII bytes")
+        else:
+            src_vjs = raw_vjs.decode("ascii")
+            m_sink = BANNED_JS_SINKS.search(src_vjs)
+            if m_sink:
+                err(f"vizinho.js: disallowed DOM/eval sink {m_sink.group(0)!r}")
+            m_style = INLINE_STYLE_WRITE.search(src_vjs)
+            if m_style:
+                err(f"vizinho.js: inline style write {m_style.group(0)!r} breaks strict style-src 'self' CSP")
+    vcss = ROOT / "vizinho.css"
+    if not vcss.is_file():
+        err("vizinho.css: missing")
+    else:
+        raw_vcss = vcss.read_bytes()
+        if not raw_vcss.isascii():
+            err("vizinho.css: non-ASCII bytes")
+        else:
+            css_colours = dict(VIZ_COLOUR_RULE.findall(raw_vcss.decode("ascii")))
+            try:
+                sites = json.loads((ROOT / "group.json").read_text(encoding="utf-8")).get("sites", [])
+            except (OSError, ValueError):
+                sites = []
+            for s in sites:
+                sid = s.get("id", "")
+                col = s.get("colour", "")
+                if sid and css_colours.get(sid) != col:
+                    err(f"vizinho.css: .viz-m-{sid} colour {css_colours.get(sid)!r} differs from group.json {col!r}")
 
 
 def read_sums():
