@@ -16,6 +16,14 @@
     "private": {
       "pt": "GitHub (privado, por agora)",
       "en": "GitHub (private, for now)"
+    },
+    "neighbour": {
+      "pt": "Vizinho do grupo",
+      "en": "From the group"
+    },
+    "dismiss": {
+      "pt": "Fechar sugestão",
+      "en": "Dismiss suggestion"
     }
   },
   "sites": [
@@ -42,6 +50,10 @@
       "desc": {
         "pt": "A mobilidade elétrica em Portugal explicada a quem conduz: carregar em casa e na rua, condomínio, instalação, apoios e impostos. Cada facto com a lei e a fonte.",
         "en": "Electric mobility in Portugal explained for drivers: charging at home and on the road, condos, installation, grants and tax. Every fact with the law and its source."
+      },
+      "short": {
+        "pt": "A mobilidade elétrica em Portugal explicada a quem conduz, com a lei e a fonte.",
+        "en": "Electric mobility in Portugal explained for drivers, with the law and its source."
       }
     },
     {

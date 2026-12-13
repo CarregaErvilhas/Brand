@@ -53,3 +53,12 @@ Todos os sites têm uma página "O grupo". É o sítio onde o grupo mais se vê,
 - **O rodapé de todas as páginas** tem um `<nav aria-label="…">` com ligação para a página do grupo (incluindo páginas de privacidade, aviso legal e ferramentas secundárias).
 
 O protótipo é a página do O Carro Elétrico. Cada site desenha-a no seu estilo, mas os textos, a ordem, as mascotes e as cores vêm do kit.
+
+## Promoção cruzada («vizinho»)
+
+Os sites do grupo podem apresentar um vizinho por visita com `vizinho.js` e `vizinho.css` do kit, lendo `group.json` e `grupo/*.svg` da mesma origem (sem scripts de terceiros, sem estilos inline e sem trackers):
+
+- **Um vizinho por visita, sem repetir:** a escolha mantém-se na mesma visita (`sessionStorage`) e roda por todos os outros sites públicos (`url != null`, incluindo o Panoramax e excluindo o AmpereArchive e o site atual) através de uma fila baralhada em `localStorage`, evitando sugerir o site de onde o visitante veio (`document.referrer`).
+- **Mascote à espreita em ecrã largo, recolhida em telemóvel:** em desktop entra após um atraso curto ou 25% de scroll com um mini-balão colapsável (que recolhe para a mascote ao fim de 12 s sem foco nem rato); em telemóvel arranca recolhida apenas na mascote circular (`54×54` px), abrindo o balão ao toque. Fechar (`×`) adia por 7 dias.
+- **Fallback inline antes do rodapé:** quando `#install-bar` está visível, o ecrã é muito baixo ou a página marca `data-defer`/`data-mode="inline"` (mapas, upload, assistentes), o widget renderiza um mini-balão discreto em linha antes de `<footer>` (ou em `[data-vizinho-slot]`).
+- **Páginas excluídas:** omite-se automaticamente em `/grupo/`, páginas legais e páginas com `noindex` (como `404`), respeita `prefers-reduced-motion`, os temas claro/escuro/alto contraste e acompanha alterações de `<html lang>`.

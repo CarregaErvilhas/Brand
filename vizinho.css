@@ -1,0 +1,743 @@
+/* Cross-promotion widget ("vizinho") shared across the O Carro Eletrico group.
+ * Styled to inherit each site's theme tokens (--card/--surface, --fg/--text,
+ * --muted/--mut/--mute, --line/--ctl, --radius/--r, --shadow, --font/--sans).
+ * --c is each neighbour's brand colour from group.json and is used only on the
+ * circular mascot backdrop and the small colour dot so all text keeps AA contrast.
+ */
+
+/* Per-site colours from group.json (avoids inline styles under strict CSP). */
+.viz-m-carro { --c: #ff6b4a; }
+.viz-m-ohmigo { --c: #22c55e; }
+.viz-m-voltaria { --c: #2f5bd0; }
+.viz-m-ceme { --c: #db2777; }
+.viz-m-nap { --c: #0284c7; }
+.viz-m-oop { --c: #f2b33d; }
+.viz-m-pano { --c: #8f2a85; }
+.viz-m-ampere { --c: #8b5cf6; }
+
+/* Discrete display-transition feature probe (zero inline styles for CSP). */
+.viz-probe {
+  position: fixed;
+  inset: 0 auto auto 0;
+  inline-size: 0;
+  block-size: 0;
+  pointer-events: none;
+  visibility: hidden;
+  display: block;
+  transition: display 1s allow-discrete !important;
+}
+.viz-probe.viz-probe-off {
+  display: none;
+}
+
+.viz-float,
+.viz-inline {
+  --viz-bg: var(--card, var(--surface, #ffffff));
+  --viz-page: var(--bg, var(--bg0, #f8fafc));
+  --viz-fg: var(--fg, var(--text, #0f172a));
+  --viz-muted: var(--muted, var(--mut, var(--mute, #475569)));
+  --viz-line: var(--ctl, var(--ctl-line, var(--line-strong, var(--line, #cbd5e1))));
+  --viz-ctl-border: var(--ctl, var(--ctl-line, var(--line-strong, #64748b)));
+  --viz-radius: var(--radius, var(--r, 18px));
+  --viz-shadow: var(--shadow, 0 12px 28px rgb(15 23 42 / 0.16));
+  --viz-font: var(--font, var(--sans, inherit));
+  --viz-blob: color-mix(in srgb, var(--c, #0284c7) 22%, var(--viz-page));
+  --viz-ring: color-mix(in srgb, var(--c, #0284c7) 45%, var(--viz-line));
+  --viz-cta-bg: var(--viz-fg);
+  --viz-cta-fg: var(--viz-bg);
+  font-family: var(--viz-font);
+  color: var(--viz-fg);
+  box-sizing: border-box;
+}
+
+.viz-float *,
+.viz-float *::before,
+.viz-float *::after,
+.viz-inline *,
+.viz-inline *::before,
+.viz-inline *::after {
+  box-sizing: border-box;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) :is(.viz-float, .viz-inline) {
+    --viz-bg: var(--card, var(--surface, #162032));
+    --viz-page: var(--bg, var(--bg0, #0f172a));
+    --viz-fg: var(--fg, var(--text, #f1f5f9));
+    --viz-muted: var(--muted, var(--mut, var(--mute, #cbd5e1)));
+    --viz-line: var(--ctl, var(--ctl-line, var(--line-strong, var(--line, #334155))));
+    --viz-ctl-border: var(--ctl, var(--ctl-line, var(--line-strong, #94a3b8)));
+    --viz-shadow: var(--shadow, 0 14px 32px rgb(0 0 0 / 0.42));
+  }
+}
+
+:root[data-theme="dark"] :is(.viz-float, .viz-inline) {
+  --viz-bg: var(--card, var(--surface, #162032));
+  --viz-page: var(--bg, var(--bg0, #0f172a));
+  --viz-fg: var(--fg, var(--text, #f1f5f9));
+  --viz-muted: var(--muted, var(--mut, var(--mute, #cbd5e1)));
+  --viz-line: var(--ctl, var(--ctl-line, var(--line-strong, var(--line, #334155))));
+  --viz-ctl-border: var(--ctl, var(--ctl-line, var(--line-strong, #94a3b8)));
+  --viz-shadow: var(--shadow, 0 14px 32px rgb(0 0 0 / 0.42));
+}
+
+/* =========================================================================
+ * Option 1: Floating peeking mascot + collapsible speech bubble
+ * ========================================================================= */
+.viz-float {
+  position: fixed;
+  z-index: 45;
+  inset-block-end: calc(var(--viz-bottom, 16px) + env(safe-area-inset-bottom, 0px));
+  inset-inline-end: calc(var(--viz-side, 16px) + env(safe-area-inset-right, 0px));
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: flex-end;
+  gap: 14px;
+  max-inline-size: calc(100vw - 32px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+  pointer-events: none;
+  opacity: 1;
+  translate: 0 0;
+  transition: display 0.24s, opacity 0.24s ease-out, translate 0.24s ease-out;
+  transition-behavior: allow-discrete;
+}
+
+.viz-float[data-side="left"] {
+  inset-inline-end: auto;
+  inset-inline-start: calc(var(--viz-side, 16px) + env(safe-area-inset-left, 0px));
+  flex-direction: row;
+}
+
+@starting-style {
+  .viz-float {
+    opacity: 0;
+    translate: 0 18px;
+  }
+}
+
+.viz-float:where([hidden], [data-closing]) {
+  opacity: 0;
+  translate: 0 18px;
+}
+
+.viz-float[hidden] {
+  display: none;
+}
+
+/* Mascot peeking toggle button (52x52px exceeds 44px touch target). */
+.viz-toggle {
+  position: relative;
+  flex: none;
+  inline-size: 54px;
+  block-size: 54px;
+  padding: 6px;
+  border-radius: 50%;
+  border: 2px solid var(--viz-ctl-border);
+  background: var(--viz-blob);
+  box-shadow: var(--viz-shadow);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  pointer-events: auto;
+  color: var(--viz-fg);
+  appearance: none;
+  transition: transform 0.2s ease-out, border-color 0.2s ease-out, box-shadow 0.2s ease-out;
+}
+
+.viz-toggle:hover {
+  transform: translateY(-2px) scale(1.04);
+  border-color: var(--viz-fg);
+}
+
+.viz-toggle:active {
+  transform: translateY(0) scale(0.98);
+}
+
+.viz-toggle:focus-visible,
+.viz-close:focus-visible,
+.viz-link:focus-visible {
+  outline: 3px solid var(--viz-fg);
+  outline-offset: 2px;
+}
+
+.viz-toggle img {
+  display: block;
+  inline-size: 40px;
+  block-size: 40px;
+  max-inline-size: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 5px rgb(15 23 42 / 0.18));
+  pointer-events: none;
+}
+
+/* Tiny status dot on collapsed mascot to hint at an unread neighbour tip. */
+.viz-float[data-state="peek"] .viz-toggle::after {
+  content: "";
+  position: absolute;
+  inset-block-start: -1px;
+  inset-inline-end: -1px;
+  inline-size: 12px;
+  block-size: 12px;
+  border-radius: 50%;
+  background: var(--c, #0284c7);
+  border: 2px solid var(--viz-bg);
+}
+
+/* Speech bubble beside the peeking mascot. */
+.viz-bubble {
+  position: relative;
+  pointer-events: auto;
+  inline-size: min(296px, calc(100vw - 100px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)));
+  min-inline-size: 0;
+  padding: 0;
+  border-radius: var(--viz-radius);
+  border: 1px solid var(--viz-line);
+  background: var(--viz-bg);
+  color: var(--viz-fg);
+  box-shadow: var(--viz-shadow);
+  opacity: 1;
+  translate: 0 0;
+  scale: 1;
+  transform-origin: bottom right;
+  transition: display 0.22s, opacity 0.22s ease-out, translate 0.22s ease-out, scale 0.22s ease-out;
+  transition-behavior: allow-discrete;
+}
+
+.viz-bubble-body {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 14px 16px;
+  border-radius: inherit;
+  max-block-size: calc(100vh - 32px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  max-block-size: calc(100dvh - 32px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.viz-float[data-side="left"] .viz-bubble {
+  transform-origin: bottom left;
+}
+
+@starting-style {
+  .viz-bubble {
+    opacity: 0;
+    translate: 8px 6px;
+    scale: 0.96;
+  }
+  .viz-float[data-side="left"] .viz-bubble {
+    translate: -8px 6px;
+  }
+}
+
+.viz-bubble:where([hidden], [data-closing]) {
+  opacity: 0;
+  translate: 8px 6px;
+  scale: 0.96;
+  pointer-events: none;
+}
+
+.viz-float[data-side="left"] .viz-bubble:where([hidden], [data-closing]) {
+  translate: -8px 6px;
+}
+
+.viz-bubble[hidden] {
+  display: none;
+}
+
+/* Speech-bubble pointer (bordered triangle pointing right at the mascot). */
+.viz-bubble::before,
+.viz-bubble::after {
+  content: "";
+  position: absolute;
+  inset-block-end: 16px;
+  pointer-events: none;
+}
+
+.viz-bubble::before {
+  inset-inline-end: -11px;
+  inline-size: 11px;
+  block-size: 18px;
+  background: var(--viz-line);
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+
+.viz-bubble::after {
+  inset-inline-end: -9px;
+  inline-size: 10px;
+  block-size: 16px;
+  inset-block-end: 17px;
+  background: var(--viz-bg);
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+
+.viz-float[data-side="left"] .viz-bubble::before {
+  inset-inline-end: auto;
+  inset-inline-start: -11px;
+  clip-path: polygon(100% 0, 0 50%, 100% 100%);
+}
+
+.viz-float[data-side="left"] .viz-bubble::after {
+  inset-inline-end: auto;
+  inset-inline-start: -9px;
+  clip-path: polygon(100% 0, 0 50%, 100% 100%);
+}
+
+/* Stack bubble above mascot on narrow screens so it never overflows at 320px. */
+@media (max-width: 480px) {
+  .viz-float {
+    flex-direction: column-reverse;
+    align-items: flex-end;
+    gap: 12px;
+  }
+
+  .viz-float[data-side="left"] {
+    flex-direction: column-reverse;
+    align-items: flex-start;
+  }
+
+  .viz-bubble {
+    inline-size: min(304px, calc(100vw - 32px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)));
+  }
+
+  .viz-bubble-body {
+    max-block-size: calc(100vh - 104px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+    max-block-size: calc(100dvh - 104px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  }
+
+  .viz-bubble::before {
+    inset-block-end: -11px;
+    inset-inline-end: 18px;
+    inset-inline-start: auto;
+    inline-size: 18px;
+    block-size: 11px;
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
+  }
+
+  .viz-bubble::after {
+    inset-block-end: -9px;
+    inset-inline-end: 19px;
+    inset-inline-start: auto;
+    inline-size: 16px;
+    block-size: 10px;
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
+  }
+
+  .viz-float[data-side="left"] .viz-bubble::before {
+    inset-inline-end: auto;
+    inset-inline-start: 18px;
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
+  }
+
+  .viz-float[data-side="left"] .viz-bubble::after {
+    inset-inline-end: auto;
+    inset-inline-start: 19px;
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
+  }
+
+  @starting-style {
+    .viz-bubble,
+    .viz-float[data-side="left"] .viz-bubble {
+      translate: 0 8px;
+    }
+  }
+
+  .viz-bubble:where([hidden], [data-closing]),
+  .viz-float[data-side="left"] .viz-bubble:where([hidden], [data-closing]) {
+    translate: 0 8px;
+  }
+}
+
+/* =========================================================================
+ * Shared inner typography & controls (used by both floating and inline)
+ * ========================================================================= */
+.viz-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.viz-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: var(--viz-muted);
+  line-height: 1.2;
+}
+
+.viz-kicker::before {
+  content: "";
+  flex: none;
+  inline-size: 9px;
+  block-size: 9px;
+  border-radius: 50%;
+  background: var(--c, #0284c7);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c, #0284c7) 45%, var(--viz-fg));
+}
+
+.viz-close {
+  position: relative;
+  flex: none;
+  min-inline-size: 28px;
+  min-block-size: 28px;
+  padding: 0;
+  margin: -4px -4px -4px 0;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--viz-muted);
+  cursor: pointer;
+  display: inline-grid;
+  place-items: center;
+  appearance: none;
+  transition: color 0.15s ease-out, background-color 0.15s ease-out, border-color 0.15s ease-out;
+}
+
+.viz-close:hover {
+  color: var(--viz-fg);
+  background: color-mix(in srgb, var(--viz-fg) 8%, transparent);
+  border-color: var(--viz-line);
+}
+
+.viz-close svg {
+  inline-size: 14px;
+  block-size: 14px;
+  pointer-events: none;
+}
+
+/* Expand touch target to >= 44x44px on coarse pointers without inflating visual box. */
+@media (pointer: coarse) {
+  .viz-close::after {
+    content: "";
+    position: absolute;
+    inset: -8px;
+  }
+}
+
+.viz-name {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 900;
+  line-height: 1.25;
+  color: var(--viz-fg);
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+
+.viz-short {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  color: var(--viz-muted);
+  text-wrap: pretty;
+  overflow-wrap: break-word;
+}
+
+.viz-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-block-start: 4px;
+}
+
+.viz-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-block-size: 36px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: var(--viz-cta-bg);
+  color: var(--viz-cta-fg);
+  font-size: 0.875rem;
+  font-weight: 800;
+  line-height: 1.2;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  transition: opacity 0.15s ease-out, transform 0.15s ease-out;
+}
+
+.viz-link:hover {
+  opacity: 0.9;
+  transform: translateY(-1px);
+  color: var(--viz-cta-fg);
+  text-decoration: none;
+}
+
+.viz-link svg {
+  flex: none;
+  inline-size: 14px;
+  block-size: 14px;
+}
+
+@media (pointer: coarse) {
+  .viz-link {
+    min-block-size: 44px;
+    padding: 10px 16px;
+  }
+}
+
+/* =========================================================================
+ * Option 4: Inline mini-bubble fallback before <footer>
+ * ========================================================================= */
+.viz-inline {
+  container: viz-inline / inline-size;
+  max-inline-size: 760px;
+  margin: 24px auto;
+  padding-inline: 16px;
+}
+
+.viz-inline[hidden] {
+  display: none;
+}
+
+.viz-inline-wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+}
+
+.viz-inline-pic {
+  position: relative;
+  inline-size: 64px;
+  block-size: 64px;
+  border-radius: 50%;
+  background: var(--viz-blob);
+  border: 1.5px solid var(--viz-ring);
+  display: grid;
+  place-items: center;
+  margin: 0 auto;
+}
+
+.viz-inline-pic img {
+  display: block;
+  inline-size: 48px;
+  block-size: 48px;
+  max-inline-size: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 5px 6px rgb(15 23 42 / 0.16));
+}
+
+.viz-inline-bubble {
+  position: relative;
+  min-inline-size: 0;
+  padding: 14px 18px;
+  border-radius: var(--viz-radius);
+  border: 1px solid var(--viz-line);
+  background: var(--viz-bg);
+  box-shadow: var(--viz-shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.viz-inline-bubble::before,
+.viz-inline-bubble::after {
+  content: "";
+  position: absolute;
+  inset-inline-start: 50%;
+  pointer-events: none;
+}
+
+.viz-inline-bubble::before {
+  inset-block-start: -11px;
+  margin-inline-start: -9px;
+  inline-size: 18px;
+  block-size: 11px;
+  background: var(--viz-line);
+  clip-path: polygon(0 100%, 50% 0, 100% 100%);
+}
+
+.viz-inline-bubble::after {
+  inset-block-start: -9px;
+  margin-inline-start: -8px;
+  inline-size: 16px;
+  block-size: 10px;
+  background: var(--viz-bg);
+  clip-path: polygon(0 100%, 50% 0, 100% 100%);
+}
+
+@container viz-inline (inline-size > 30rem) {
+  .viz-inline-wrap {
+    grid-template-columns: 74px minmax(0, 1fr);
+    gap: 18px;
+  }
+
+  .viz-inline-pic {
+    inline-size: 74px;
+    block-size: 74px;
+    margin: 0;
+  }
+
+  .viz-inline-pic img {
+    inline-size: 56px;
+    block-size: 56px;
+  }
+
+  .viz-inline-bubble {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto auto;
+    column-gap: 16px;
+    row-gap: 4px;
+    align-items: center;
+    padding: 16px 20px;
+  }
+
+  .viz-inline-bubble .viz-head {
+    grid-column: 1 / -1;
+  }
+
+  .viz-inline-bubble .viz-name {
+    grid-column: 1;
+  }
+
+  .viz-inline-bubble .viz-short {
+    grid-column: 1;
+  }
+
+  .viz-inline-bubble .viz-actions {
+    grid-column: 2;
+    grid-row: 2 / 4;
+    margin-block-start: 0;
+    justify-content: flex-end;
+  }
+
+  .viz-inline-bubble::before {
+    inset-block-start: 50%;
+    inset-inline-start: -11px;
+    margin-inline-start: 0;
+    margin-block-start: -9px;
+    inline-size: 11px;
+    block-size: 18px;
+    clip-path: polygon(100% 0, 0 50%, 100% 100%);
+  }
+
+  .viz-inline-bubble::after {
+    inset-block-start: 50%;
+    inset-inline-start: -9px;
+    margin-inline-start: 0;
+    margin-block-start: -8px;
+    inline-size: 10px;
+    block-size: 16px;
+    clip-path: polygon(100% 0, 0 50%, 100% 100%);
+  }
+}
+
+/* =========================================================================
+ * Motion, High Contrast & Forced Colors
+ * ========================================================================= */
+@keyframes viz-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .viz-float[data-state="peek"] .viz-toggle img {
+    animation: viz-bob 3.6s ease-in-out infinite;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .viz-float,
+  .viz-bubble,
+  .viz-toggle,
+  .viz-close,
+  .viz-link {
+    transition: none;
+    animation: none;
+  }
+
+  .viz-float,
+  .viz-bubble,
+  .viz-float:where([hidden], [data-closing]),
+  .viz-bubble:where([hidden], [data-closing]),
+  .viz-float[data-side="left"] .viz-bubble:where([hidden], [data-closing]) {
+    translate: none;
+    scale: 1;
+  }
+
+  @starting-style {
+    .viz-float,
+    .viz-bubble,
+    .viz-float[data-side="left"] .viz-bubble {
+      translate: none;
+      scale: 1;
+    }
+  }
+
+  .viz-toggle:hover,
+  .viz-link:hover {
+    transform: none;
+  }
+}
+
+/* High contrast modes across all OCE sites. */
+:is(:root[data-contrast], :root[data-vision="hc"], :root[data-contraste="mais"]) :is(.viz-bubble, .viz-inline-bubble, .viz-toggle) {
+  border: 2px solid var(--viz-fg);
+  box-shadow: none;
+}
+
+:is(:root[data-contrast], :root[data-vision="hc"], :root[data-contraste="mais"]) :is(.viz-bubble, .viz-inline-bubble)::before,
+:is(:root[data-contrast], :root[data-vision="hc"], :root[data-contraste="mais"]) :is(.viz-bubble, .viz-inline-bubble)::after {
+  display: none;
+}
+
+:is(:root[data-contrast], :root[data-vision="hc"], :root[data-contraste="mais"]) .viz-link {
+  border: 2px solid var(--viz-fg);
+  text-decoration: underline;
+}
+
+@media (prefers-contrast: more) {
+  .viz-bubble,
+  .viz-inline-bubble,
+  .viz-toggle {
+    border-width: 2px;
+    box-shadow: none;
+  }
+
+  .viz-link {
+    border: 2px solid var(--viz-fg);
+  }
+}
+
+@media (forced-colors: active) {
+  .viz-bubble,
+  .viz-inline-bubble,
+  .viz-toggle,
+  .viz-close,
+  .viz-link {
+    border: 1px solid CanvasText;
+    box-shadow: none;
+    forced-color-adjust: auto;
+  }
+
+  .viz-bubble::before,
+  .viz-bubble::after,
+  .viz-inline-bubble::before,
+  .viz-inline-bubble::after,
+  .viz-kicker::before,
+  .viz-float[data-state="peek"] .viz-toggle::after {
+    display: none;
+  }
+
+  .viz-toggle:focus-visible,
+  .viz-close:focus-visible,
+  .viz-link:focus-visible {
+    outline: 3px solid Highlight;
+  }
+}
+
+@media print {
+  .viz-float,
+  .viz-inline {
+    display: none !important;
+  }
+}
