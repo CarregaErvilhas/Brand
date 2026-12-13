@@ -195,6 +195,41 @@ test('pickNeighbour recovers from corrupt queue and throwing storage', () => {
   assert.ok(pick2 && pick2.id !== 'nap');
 });
 
+test('pickNeighbour ignores inherited Object.prototype names in storage', () => {
+  const v = loadVizinho();
+  const local = makeStorage({
+    'oce.vizinho.queue': JSON.stringify(['constructor', '__proto__', 'toString'])
+  });
+  const session = makeStorage({
+    'oce.vizinho.visit': 'constructor'
+  });
+  const pick = v.pickNeighbour(GROUP.sites, {
+    currentId: 'carro',
+    localStorage: local,
+    sessionStorage: session,
+    rng: makeSeededRng(11)
+  });
+  assert.ok(pick && typeof pick === 'object');
+  assert.ok(['ohmigo', 'voltaria', 'ceme', 'nap', 'oop', 'pano'].includes(pick.id));
+});
+
+test('parseNonNegInt and parsePosNum handle absent, empty, zero and invalid values', () => {
+  const v = loadVizinho();
+  assert.equal(v.parseNonNegInt(null, 4000), 4000);
+  assert.equal(v.parseNonNegInt(undefined, 4000), 4000);
+  assert.equal(v.parseNonNegInt('', 4000), 4000);
+  assert.equal(v.parseNonNegInt('   ', 4000), 4000);
+  assert.equal(v.parseNonNegInt('0', 4000), 0);
+  assert.equal(v.parseNonNegInt('2500', 4000), 2500);
+  assert.equal(v.parseNonNegInt('-1', 4000), 4000);
+  assert.equal(v.parseNonNegInt('abc', 4000), 4000);
+
+  assert.equal(v.parsePosNum(null, 7), 7);
+  assert.equal(v.parsePosNum('', 7), 7);
+  assert.equal(v.parsePosNum('0', 7), 7);
+  assert.equal(v.parsePosNum('14', 7), 14);
+});
+
 test('snooze respects expiry window and ignores throwing storage', () => {
   const v = loadVizinho();
   const local = makeStorage();

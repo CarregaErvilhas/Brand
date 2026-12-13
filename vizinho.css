@@ -37,6 +37,7 @@
   --viz-fg: var(--fg, var(--text, #0f172a));
   --viz-muted: var(--muted, var(--mut, var(--mute, #475569)));
   --viz-line: var(--ctl, var(--ctl-line, var(--line-strong, var(--line, #cbd5e1))));
+  --viz-ctl-border: var(--ctl, var(--ctl-line, var(--line-strong, #64748b)));
   --viz-radius: var(--radius, var(--r, 18px));
   --viz-shadow: var(--shadow, 0 12px 28px rgb(15 23 42 / 0.16));
   --viz-font: var(--font, var(--sans, inherit));
@@ -65,6 +66,7 @@
     --viz-fg: var(--fg, var(--text, #f1f5f9));
     --viz-muted: var(--muted, var(--mut, var(--mute, #cbd5e1)));
     --viz-line: var(--ctl, var(--ctl-line, var(--line-strong, var(--line, #334155))));
+    --viz-ctl-border: var(--ctl, var(--ctl-line, var(--line-strong, #94a3b8)));
     --viz-shadow: var(--shadow, 0 14px 32px rgb(0 0 0 / 0.42));
   }
 }
@@ -75,6 +77,7 @@
   --viz-fg: var(--fg, var(--text, #f1f5f9));
   --viz-muted: var(--muted, var(--mut, var(--mute, #cbd5e1)));
   --viz-line: var(--ctl, var(--ctl-line, var(--line-strong, var(--line, #334155))));
+  --viz-ctl-border: var(--ctl, var(--ctl-line, var(--line-strong, #94a3b8)));
   --viz-shadow: var(--shadow, 0 14px 32px rgb(0 0 0 / 0.42));
 }
 
@@ -128,7 +131,7 @@
   block-size: 54px;
   padding: 6px;
   border-radius: 50%;
-  border: 2px solid var(--viz-ring);
+  border: 2px solid var(--viz-ctl-border);
   background: var(--viz-blob);
   box-shadow: var(--viz-shadow);
   cursor: pointer;
@@ -634,7 +637,8 @@
   .viz-toggle,
   .viz-close,
   .viz-link {
-    transition-duration: 0.08s;
+    transition: none;
+    animation: none;
   }
 
   .viz-float,
@@ -667,7 +671,8 @@
   box-shadow: none;
 }
 
-:is(:root[data-contrast], :root[data-vision="hc"], :root[data-contraste="mais"]) :is(.viz-bubble::before, .viz-bubble::after, .viz-inline-bubble::before, .viz-inline-bubble::after) {
+:is(:root[data-contrast], :root[data-vision="hc"], :root[data-contraste="mais"]) :is(.viz-bubble, .viz-inline-bubble)::before,
+:is(:root[data-contrast], :root[data-vision="hc"], :root[data-contraste="mais"]) :is(.viz-bubble, .viz-inline-bubble)::after {
   display: none;
 }
 

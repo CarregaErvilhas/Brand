@@ -25,7 +25,7 @@
 
   var ID_RE = /^[a-z][a-z0-9]*$/;
   var MASCOT_RE = /^grupo\/[a-z][a-z0-9]*\.svg$/;
-  var SKIP_SLUGS = {
+  var SKIP_SLUGS = Object.assign(Object.create(null), {
     grupo: true,
     group: true,
     privacidade: true,
@@ -36,7 +36,7 @@
     support: true,
     'aviso-legal': true,
     legal: true
-  };
+  });
   var VISIT_KEY = 'oce.vizinho.visit';
   var QUEUE_KEY = 'oce.vizinho.queue';
   var LAST_KEY = 'oce.vizinho.last';
@@ -156,7 +156,7 @@
     var eligible = eligibleSites(sites, opts.currentId || '');
     if (!eligible.length) return null;
 
-    var byId = {};
+    var byId = Object.create(null);
     var ids = [];
     for (var i = 0; i < eligible.length; i++) {
       byId[eligible[i].id] = eligible[i];
@@ -181,7 +181,7 @@
       try {
         var parsed = JSON.parse(rawQueue);
         if (Array.isArray(parsed)) {
-          var seen = {};
+          var seen = Object.create(null);
           for (var k = 0; k < parsed.length; k++) {
             var qid = parsed[k];
             if (typeof qid === 'string' && byId[qid] && !seen[qid]) {
@@ -238,6 +238,18 @@
     return fallback;
   }
 
+  function parseNonNegInt(raw, fallback) {
+    if (raw === null || raw === undefined || String(raw).trim() === '') return fallback;
+    var n = Number(raw);
+    return isFinite(n) && n >= 0 ? n : fallback;
+  }
+
+  function parsePosNum(raw, fallback) {
+    if (raw === null || raw === undefined || String(raw).trim() === '') return fallback;
+    var n = Number(raw);
+    return isFinite(n) && n > 0 ? n : fallback;
+  }
+
   var api = {
     normalizeHost: normalizeHost,
     extractHost: extractHost,
@@ -248,7 +260,9 @@
     eligibleSites: eligibleSites,
     pickNeighbour: pickNeighbour,
     isSnoozed: isSnoozed,
-    setSnooze: setSnooze
+    setSnooze: setSnooze,
+    parseNonNegInt: parseNonNegInt,
+    parsePosNum: parsePosNum
   };
 
   if (typeof document === 'undefined') {
@@ -336,11 +350,22 @@
   }
 
   function showElement(el) {
+    el._vizGen = (el._vizGen || 0) + 1;
+    if (el._vizTimer) {
+      clearTimeout(el._vizTimer);
+      el._vizTimer = null;
+    }
     el.removeAttribute('data-closing');
     el.hidden = false;
   }
 
   function hideElement(el, done) {
+    var gen = (el._vizGen || 0) + 1;
+    el._vizGen = gen;
+    if (el._vizTimer) {
+      clearTimeout(el._vizTimer);
+      el._vizTimer = null;
+    }
     if (el.hidden) {
       if (done) done();
       return;
@@ -358,6 +383,7 @@
       el.setAttribute('data-closing', '');
     }
     var finish = function () {
+      if (el._vizGen !== gen) return;
       if (!usesDiscrete) {
         if (!el.hasAttribute('data-closing')) return;
         el.removeAttribute('data-closing');
@@ -374,12 +400,45 @@
     }
     var settled = false;
     var once = function () {
-      if (settled) return;
+      if (settled || el._vizGen !== gen) return;
       settled = true;
+      if (el._vizTimer) {
+        clearTimeout(el._vizTimer);
+        el._vizTimer = null;
+      }
       finish();
     };
-    setTimeout(once, 600);
+    el._vizTimer = setTimeout(once, 600);
     Promise.allSettled(anims.map(function (a) { return a.finished; })).then(once);
+  }
+
+  function restoreFocusOutside(container) {
+    var activeEl = document.activeElement;
+    if (!activeEl || !container || !container.contains(activeEl)) return;
+    var target = null;
+    var next = container.nextElementSibling;
+    if (next && next.querySelector) {
+      target = next.querySelector('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])');
+    }
+    if (!target) {
+      target = document.querySelector('main') || document.querySelector('footer') || document.body;
+    }
+    if (!target || container.contains(target)) return;
+    var addedTabIndex = false;
+    if (!target.hasAttribute('tabindex') && target.tabIndex < 0) {
+      target.setAttribute('tabindex', '-1');
+      addedTabIndex = true;
+    }
+    try {
+      target.focus({ preventScroll: true });
+    } catch (e) {
+      target.focus();
+    }
+    if (addedTabIndex) {
+      target.addEventListener('blur', function () {
+        target.removeAttribute('tabindex');
+      }, { once: true });
+    }
   }
 
   function makeSvgIcon(pathD) {
@@ -492,8 +551,7 @@
     var baseUrl = resolveBaseUrl();
     if (!baseUrl) return;
 
-    var snoozeDays = Number(readAttr('data-snooze-days'));
-    if (!isFinite(snoozeDays) || snoozeDays <= 0) snoozeDays = 7;
+    var snoozeDays = parsePosNum(readAttr('data-snooze-days'), 7);
 
     var localStore = null;
     var sessionStore = null;
@@ -533,11 +591,8 @@
     }
 
     var mobile = isMobileViewport();
-    var delayMs = Number(readAttr('data-delay'));
-    if (!isFinite(delayMs) || delayMs < 0) delayMs = mobile ? 2500 : 4000;
-    var autoCloseAttr = readAttr('data-autoclose');
-    var autoCloseMs = autoCloseAttr !== null ? Number(autoCloseAttr) : 12000;
-    if (!isFinite(autoCloseMs) || autoCloseMs < 0) autoCloseMs = 12000;
+    var delayMs = parseNonNegInt(readAttr('data-delay'), mobile ? 2500 : 4000);
+    var autoCloseMs = parseNonNegInt(readAttr('data-autoclose'), 12000);
 
     var active = null;
     var dismissed = false;
@@ -574,6 +629,7 @@
         dismissed = true;
         setSnooze(localStore);
         cleanupObservers();
+        restoreFocusOutside(aside);
         aside.hidden = true;
         aside.remove();
         active = null;
@@ -641,6 +697,11 @@
       var revealTimer = null;
       var revealed = false;
       var manuallyOpened = false;
+      var isHovered = false;
+
+      function isInteracting() {
+        return isHovered || aside.contains(document.activeElement);
+      }
 
       function clearAutoTimer() {
         if (autoTimer) { clearTimeout(autoTimer); autoTimer = null; }
@@ -648,9 +709,12 @@
 
       function scheduleAutoClose(ms) {
         clearAutoTimer();
-        if (mobile || manuallyOpened || !ms) return;
+        if (mobile || manuallyOpened || !ms || isInteracting()) return;
         autoTimer = setTimeout(function () {
-          setExpanded(false);
+          autoTimer = null;
+          if (!isInteracting() && !manuallyOpened) {
+            setExpanded(false);
+          }
         }, ms);
       }
 
@@ -673,6 +737,7 @@
         setSnooze(localStore);
         cleanupObservers();
         removeListeners();
+        restoreFocusOutside(aside);
         hideElement(aside, function () { aside.remove(); });
         active = null;
       }
@@ -715,17 +780,21 @@
         }
       });
 
-      aside.addEventListener('pointerenter', clearAutoTimer);
+      aside.addEventListener('pointerenter', function () {
+        isHovered = true;
+        clearAutoTimer();
+      });
       aside.addEventListener('focusin', clearAutoTimer);
       aside.addEventListener('pointerleave', function () {
-        if (aside.getAttribute('data-state') === 'open' && !manuallyOpened && autoCloseMs) {
+        isHovered = false;
+        if (aside.getAttribute('data-state') === 'open' && !manuallyOpened && autoCloseMs && !isInteracting()) {
           scheduleAutoClose(Math.min(autoCloseMs, 4000));
         }
       });
       aside.addEventListener('focusout', function (ev) {
         if (!aside.contains(ev.relatedTarget) &&
             aside.getAttribute('data-state') === 'open' &&
-            !manuallyOpened && autoCloseMs) {
+            !manuallyOpened && autoCloseMs && !isHovered) {
           scheduleAutoClose(Math.min(autoCloseMs, 4000));
         }
       });
