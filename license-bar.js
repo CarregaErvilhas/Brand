@@ -105,6 +105,7 @@
   function recordView(storage, now, ttlDays) {
     var days = parsePositiveInt(ttlDays, DEFAULT_TTL_DAYS);
     var prev = readAck(storage, now);
+    if (prev && prev.dismissed) return prev;
     var next = {
       until: now + days * DAY_MS,
       views: (prev ? prev.views : 0) + 1,
@@ -287,7 +288,9 @@
       .then(function (data) {
         var copy = pickCopy(data, lang);
         if (!copy) return;
-        recordView(storage, Date.now(), ttlDays);
+        var seenAt = Date.now();
+        if (!shouldShow(storage, seenAt, maxViews)) return;
+        recordView(storage, seenAt, ttlDays);
         mountBar(copy, storage, ttlDays);
       })
       .catch(function () {

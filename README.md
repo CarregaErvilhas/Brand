@@ -42,6 +42,14 @@ A site's own voice stays in the site: the group page's title, lead and speech bu
    ```
 
    Configure per-page behaviour (`data-mode`, `data-side`, `data-defer`, `data-delay`, `data-autoclose`, `data-snooze-days`, `data-base`) with `data-*` attributes on the `<script>` tag as documented in the header of `vizinho.js`.
+6. On sites that opt in to the non-persistent licensing notice bar (`ceme` and `nap`), load both its stylesheet and script:
+
+   ```html
+   <link rel="stylesheet" href="/license-bar.css">
+   <script src="/license-bar.js" defer></script>
+   ```
+
+   Configure optional behaviour (`data-base`, `data-ttl-days`, `data-max-views`) with `data-*` attributes on the `<script>` tag as documented in the header of `license-bar.js`.
 
 The check compares against the submodule's pinned commit, never against this repo's latest, so a release here never turns a site red. A site moves when its submodule pointer moves.
 

@@ -96,6 +96,11 @@ test('maxViews=3 shows three times, or stops immediately on dismiss', () => {
   lb.recordView(s2, t0, 90);
   lb.recordDismiss(s2, t0 + 500, 90);
   assert.equal(lb.shouldShow(s2, t0 + 1000, 3), false);
+
+  // A delayed recordView from another tab must not clear an unexpired dismissal.
+  const kept = lb.recordView(s2, t0 + 1500, 90);
+  assert.equal(kept.dismissed, true);
+  assert.equal(lb.shouldShow(s2, t0 + 2000, 3), false);
 });
 
 test('handles broken or corrupted localStorage without throwing', () => {
