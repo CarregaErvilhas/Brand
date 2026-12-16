@@ -18,7 +18,7 @@ Alguém que percebe do assunto e o explica como gente. Sabe do que fala, vai dir
 6. **Humor leve, nunca à custa do leitor.** Uma imagem certeira vale mais do que uma piada. Sem emojis. No máximo um ponto de exclamação por página.
 7. **Cor, não factos novos.** Uma comparação pode dar vida a uma frase, mas não pode afirmar o que a fonte não diz.
 8. **Respeitar o leitor.** Não explicar o óbvio, não repetir, não encher. Se a resposta é "depende", diz logo de quê.
-9. **A comunidade, não a empresa.** Somos "a mesma comunidade" e "uma ferramenta comunitária, sem fins lucrativos". O código é aberto e diz-se onde está.
+9. **A comunidade primeiro.** Somos "a mesma comunidade" e "uma ferramenta comunitária". O uso normal é gratuito para quem conduz; o uso comercial ou intensivo paga, e esse dinheiro suporta os sites. Por isso, não somos "sem fins lucrativos" e não o escrevemos. Quando a licença vem a propósito, uma frase com o link para a página de licenciamento chega. O código é aberto e diz-se onde está.
 
 ## A mascote fala na primeira pessoa
 

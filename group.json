@@ -36,12 +36,12 @@
       "en": "Licensing"
     },
     "footer": {
-      "pt": "Gratuito para condutores e comunidade. Uso comercial requer licença.",
-      "en": "Free for drivers and the community. Commercial use requires a licence."
+      "pt": "Gratuito para condutores e comunidade. Uso comercial ou intensivo requer licença.",
+      "en": "Free for drivers and the community. Commercial or heavy use requires a licence."
     },
     "notice": {
-      "pt": "Ferramenta comunitária gratuita para uso pessoal. Empresas, frotas, stands, consultoras e operadores precisam de licença comercial.",
-      "en": "Free community tool for personal use. Businesses, fleets, dealerships, consultancies and operators need a commercial licence."
+      "pt": "Ferramenta comunitária, gratuita para quem conduz. O uso comercial ou intensivo precisa de licença e ajuda a suportar os sites.",
+      "en": "A community tool, free for drivers. Commercial or heavy use needs a licence, which helps keep the sites running."
     },
     "cta": {
       "pt": "Ver licenciamento",
