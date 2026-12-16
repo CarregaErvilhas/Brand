@@ -5,9 +5,10 @@
   check.py --write-sums          rewrite SHA256SUMS after changing a file
   check.py --against DIR [PART]  compare a site's served copy with this kit
 
-PART is any of grupo, install, fonts, vizinho (default: all four). DIR is the
-folder a site serves these files from, laid out like the kit: DIR/grupo/*.svg,
-DIR/install.js, DIR/fonts/, DIR/vizinho.js, DIR/vizinho.css, DIR/group.json.
+PART is any of grupo, install, fonts, vizinho, license (default: all five). DIR
+is the folder a site serves these files from, laid out like the kit:
+DIR/grupo/*.svg, DIR/install.js, DIR/fonts/, DIR/vizinho.js, DIR/vizinho.css,
+DIR/license-bar.js, DIR/license-bar.css, DIR/group.json.
 Every site of the group already uses that layout.
 
 Stdlib only, so any consumer's CI can run it from the submodule.
@@ -49,6 +50,7 @@ PARTS = {
     "install": lambda: ["install.js"],
     "fonts": lambda: ["fonts/nunito-latin.woff2", "fonts/OFL-Nunito.txt"],
     "vizinho": lambda: ["vizinho.js", "vizinho.css", "group.json"],
+    "license": lambda: ["license-bar.js", "license-bar.css", "group.json"],
 }
 BANNED_JS_SINKS = re.compile(
     r"\b(innerHTML|outerHTML|insertAdjacentHTML|document\.write|eval)\b|\bnew\s+Function\b|\bFunction\s*\("
@@ -94,6 +96,18 @@ def check_group():
         err("group.json: schema must be 1")
     for key in ("open", "here", "code", "private", "neighbour", "dismiss"):
         text_pair(data.get("labels", {}).get(key), f"labels.{key}")
+    lic = data.get("license")
+    if not isinstance(lic, dict):
+        err("group.json: license block missing")
+    else:
+        text_pair(lic.get("url"), "license.url")
+        if isinstance(lic.get("url"), dict):
+            for lang in LANGS:
+                u = lic["url"].get(lang, "")
+                if not (isinstance(u, str) and u.startswith("https://") and u.endswith("/")):
+                    err(f"license.url.{lang}: must be https://.../")
+        for key in ("label", "footer", "notice", "cta", "dismiss"):
+            text_pair(lic.get(key), f"license.{key}")
     seen, used = set(), set()
     for i, s in enumerate(data.get("sites", [])):
         sid = s.get("id", "")
@@ -216,6 +230,26 @@ def check_files():
                 col = s.get("colour", "")
                 if sid and css_colours.get(sid) != col:
                     err(f"vizinho.css: .viz-m-{sid} colour {css_colours.get(sid)!r} differs from group.json {col!r}")
+    ljs = ROOT / "license-bar.js"
+    if not ljs.is_file():
+        err("license-bar.js: missing")
+    else:
+        raw_ljs = ljs.read_bytes()
+        if not raw_ljs.isascii():
+            err("license-bar.js: non-ASCII bytes")
+        else:
+            src_ljs = raw_ljs.decode("ascii")
+            m_sink = BANNED_JS_SINKS.search(src_ljs)
+            if m_sink:
+                err(f"license-bar.js: disallowed DOM/eval sink {m_sink.group(0)!r}")
+            m_style = INLINE_STYLE_WRITE.search(src_ljs)
+            if m_style:
+                err(f"license-bar.js: inline style write {m_style.group(0)!r} breaks strict style-src 'self' CSP")
+    lcss = ROOT / "license-bar.css"
+    if not lcss.is_file():
+        err("license-bar.css: missing")
+    elif not lcss.read_bytes().isascii():
+        err("license-bar.css: non-ASCII bytes")
 
 
 def read_sums():

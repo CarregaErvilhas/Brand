@@ -17,10 +17,11 @@ In European Portuguese, like the sites:
 
 | Path | What | Used by |
 | --- | --- | --- |
-| `group.json` | The group's sites in page order: id, pt/en name, host, site and repo URL, `private` flag, colour (the mascot's, the site's accent), pt/en description (`desc`), short line (`short`, required on every public site), note (`note`), mascot file, name (where it has one), size and pt/en alt text. Also the shared labels (`open`, `here`, `code`, `private`, `neighbour`, `dismiss`) | Every group page and `vizinho.js` |
+| `group.json` | The group's sites in page order: id, pt/en name, host, site and repo URL, `private` flag, colour (the mascot's, the site's accent), pt/en description (`desc`), short line (`short`, required on every public site), note (`note`), mascot file, name (where it has one), size and pt/en alt text. Also the shared labels (`open`, `here`, `code`, `private`, `neighbour`, `dismiss`) and the shared `license` copy and URLs | Every group page, `vizinho.js` and `license-bar.js` |
 | `grupo/*.svg` | One mascot per site, plus `pano.svg`, the Panoramax logo | Every group page and `vizinho.js` |
 | `install.js` | "Instalar app": puts the site on the home screen as a PWA. Each page brings its own markup; the script only decides what to show | The sites with an install button |
 | `vizinho.js`, `vizinho.css` | Cross-promotion widget ("vizinho"): peeking mascot with a collapsible mini speech bubble on desktop, collapsed by default on mobile, with an inline fallback before `<footer>` when `#install-bar` is visible or `data-defer` is set. Picks one public sibling site per visit from same-origin `group.json` via a fair shuffle queue | Any site of the group |
+| `license-bar.js`, `license-bar.css` | Optional non-persistent commercial-licensing notice bar. Appears once (or up to `data-max-views` times) below `<header>` (or inside `[data-license-slot]`), then stores `oce.license.ack` in `localStorage` with a 90-day TTL | `ceme` and `nap` |
 | `fonts/nunito-latin.woff2`, `fonts/OFL-Nunito.txt` | Nunito, latin subset, with its licence | The sites set in Nunito |
 | `SHA256SUMS` | sha256 of every file above | `check.py` |
 | `check.py` | Checks the kit, or a site's copy of it | CI here and in each site |
@@ -30,8 +31,8 @@ A site's own voice stays in the site: the group page's title, lead and speech bu
 ## How a site uses it
 
 1. Add this repo as a submodule at `brand/`, and a `gitsubmodule` entry in the site's `.github/dependabot.yml`.
-2. Serve the files at the paths the site already uses, laid out like this repo (`grupo/`, `install.js`, `vizinho.js`, `vizinho.css`, `group.json`, `fonts/`). Where the site has a build or deploy step, copy them from `brand/` there; otherwise keep a committed copy.
-3. In CI, check out with submodules and run `python3 brand/check.py --against <served dir> <parts>`, where `<parts>` is `grupo fonts` (reading sites) or `grupo install fonts` (PWA sites), adding `vizinho` when the site serves the cross-promotion widget (`vizinho.js`, `vizinho.css`, `group.json`). It fails on a missing, symlinked or different file and names it.
+2. Serve the files at the paths the site already uses, laid out like this repo (`grupo/`, `install.js`, `vizinho.js`, `vizinho.css`, `license-bar.js`, `license-bar.css`, `group.json`, `fonts/`). Where the site has a build or deploy step, copy them from `brand/` there; otherwise keep a committed copy.
+3. In CI, check out with submodules and run `python3 brand/check.py --against <served dir> <parts>`, where `<parts>` is `grupo fonts` (reading sites) or `grupo install fonts` (PWA sites), adding `vizinho` when the site serves the cross-promotion widget (`vizinho.js`, `vizinho.css`, `group.json`) and `license` when the site serves the licensing notice bar (`license-bar.js`, `license-bar.css`, `group.json`). It fails on a missing, symlinked or different file and names it.
 4. Read the texts and the order from `brand/group.json` instead of writing them into the page.
 5. On every page that should show the cross-promotion widget, load both the stylesheet and the script:
 
@@ -57,11 +58,11 @@ A release is a `vX.Y.Z` tag on `main`. Dependabot's `gitsubmodule` updater propo
 2. `python3 check.py --write-sums`, then `python3 check.py`.
 3. Commit with `git commit -s` (see [Contributing](#contributing)).
 
-`install.js`, `vizinho.js` and `vizinho.css` stay ASCII with English comments, so they are byte-identical on every site. `vizinho.js` uses zero inline styles and zero HTML-string sinks so it works under strict `script-src 'self'; style-src 'self'; connect-src 'self'` CSPs.
+`install.js`, `vizinho.js`, `vizinho.css`, `license-bar.js` and `license-bar.css` stay ASCII with English comments, so they are byte-identical on every site. `vizinho.js` and `license-bar.js` use zero inline styles and zero HTML-string sinks so they work under strict `script-src 'self'; style-src 'self'; connect-src 'self'` CSPs.
 
 ## Licences
 
-- Code and text (`install.js`, `vizinho.js`, `vizinho.css`, `check.py`, `group.json`, the docs): [MIT](LICENSE).
+- Code and text (`install.js`, `vizinho.js`, `vizinho.css`, `license-bar.js`, `license-bar.css`, `check.py`, `group.json`, the docs): [MIT](LICENSE).
 - **The mascots are not licensed.** Each file in `grupo/` is the brand of its own site of the group and may not be reused apart from a link to that site. `grupo/pano.svg` is the logo of the [Panoramax](https://panoramax.fr/) project, under that project's terms.
 - Nunito: [SIL Open Font License 1.1](fonts/OFL-Nunito.txt), shipped next to the font. A site that serves the font serves the licence with it.
 

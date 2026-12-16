@@ -1,0 +1,120 @@
+/* Non-persistent licensing notice bar shared by ceme and nap.
+ * Inherits each site's theme tokens (--card/--surface, --bg/--bg0,
+ * --fg/--text, --muted/--mut/--mute, --line/--ctl, --font/--sans).
+ * Strict CSP safe: zero inline styles required.
+ */
+
+.lbar {
+  --lbar-bg: var(--card, var(--surface, #f8fafc));
+  --lbar-fg: var(--fg, var(--text, #0f172a));
+  --lbar-muted: var(--muted, var(--mut, var(--mute, #475569)));
+  --lbar-line: var(--line, var(--ctl, var(--ctl-line, #cbd5e1)));
+  --lbar-link: var(--accent, var(--brand, var(--fg, #0f172a)));
+  --lbar-font: var(--font, var(--sans, inherit));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.5rem 1rem;
+  background: var(--lbar-bg);
+  color: var(--lbar-fg);
+  border-bottom: 1px solid var(--lbar-line);
+  font-family: var(--lbar-font);
+  font-size: 0.875rem;
+  line-height: 1.4;
+  box-sizing: border-box;
+}
+
+.lbar *,
+.lbar *::before,
+.lbar *::after {
+  box-sizing: border-box;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .lbar {
+    --lbar-bg: var(--card, var(--surface, #162032));
+    --lbar-fg: var(--fg, var(--text, #f1f5f9));
+    --lbar-muted: var(--muted, var(--mut, var(--mute, #cbd5e1)));
+    --lbar-line: var(--line, var(--ctl, var(--ctl-line, #334155)));
+    --lbar-link: var(--accent, var(--brand, var(--fg, #f1f5f9)));
+  }
+}
+
+:root[data-theme="dark"] .lbar {
+  --lbar-bg: var(--card, var(--surface, #162032));
+  --lbar-fg: var(--fg, var(--text, #f1f5f9));
+  --lbar-muted: var(--muted, var(--mut, var(--mute, #cbd5e1)));
+  --lbar-line: var(--line, var(--ctl, var(--ctl-line, #334155)));
+  --lbar-link: var(--accent, var(--brand, var(--fg, #f1f5f9)));
+}
+
+.lbar-text {
+  margin: 0;
+  color: var(--lbar-muted);
+  text-align: center;
+}
+
+.lbar-link {
+  color: var(--lbar-link);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  white-space: nowrap;
+}
+
+.lbar-link:focus-visible,
+.lbar-close:focus-visible {
+  outline: 2px solid var(--lbar-link);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.lbar-close {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--lbar-muted);
+  cursor: pointer;
+}
+
+.lbar-close:hover {
+  color: var(--lbar-fg);
+  border-color: var(--lbar-line);
+}
+
+.lbar-close svg {
+  width: 0.875rem;
+  height: 0.875rem;
+  display: block;
+}
+
+@media (max-width: 640px) {
+  .lbar {
+    justify-content: space-between;
+    padding: 0.5rem 0.75rem;
+    font-size: 0.8125rem;
+  }
+
+  .lbar-text {
+    text-align: left;
+  }
+}
+
+@media (forced-colors: active) {
+  .lbar {
+    border-bottom: 1px solid CanvasText;
+  }
+
+  .lbar-close {
+    border: 1px solid ButtonText;
+  }
+}
