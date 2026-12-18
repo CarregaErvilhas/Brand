@@ -37,7 +37,7 @@ Todos os sites têm o que os motores de busca e os assistentes de IA precisam pa
 
 ## Tipografia
 
-- **Nunito** é a fonte do grupo. Vem no kit (`fonts/`, subconjunto latino, com a licença OFL) e é a do O Carro Elétrico, do Voltaria, do Postos PT e do Comparador CEME. O ohmigo usa a fonte arredondada do sistema e cai para Nunito (`ui-rounded, "SF Pro Rounded", "Nunito", …`).
+- **Nunito** é a fonte do grupo. Vem no kit (`fonts/`, subconjunto latino, com a licença OFL) e é a d'O Carro Elétrico, do Voltaria, do Postos PT e do Comparador CEME. O ohmigo usa a fonte arredondada do sistema e cai para Nunito (`ui-rounded, "SF Pro Rounded", "Nunito", …`).
 - **Um site usa outra fonte.** O olh'o'posto usa Space Grotesk, Inter e JetBrains Mono.
 - **Um site novo usa Nunito.**
 
@@ -52,7 +52,7 @@ Todos os sites têm uma página "O grupo". É o sítio onde o grupo mais se vê,
 - **No topo,** a mascote do próprio site fala na primeira pessoa, com título, texto e balão próprios (ver `VOZ.md`).
 - **O rodapé de todas as páginas** tem um `<nav aria-label="…">` com ligação para a página do grupo (incluindo páginas de privacidade, aviso legal e ferramentas secundárias).
 
-O protótipo é a página do O Carro Elétrico. Cada site desenha-a no seu estilo, mas os textos, a ordem, as mascotes e as cores vêm do kit.
+O protótipo é a página d'O Carro Elétrico. Cada site desenha-a no seu estilo, mas os textos, a ordem, as mascotes e as cores vêm do kit.
 
 ## Promoção cruzada («vizinho»)
 
@@ -61,4 +61,4 @@ Os sites do grupo podem apresentar um vizinho por visita com `vizinho.js` e `viz
 - **Um vizinho por visita, sem repetir:** a escolha mantém-se na mesma visita (`sessionStorage`) e roda por todos os outros sites públicos (`url != null`, incluindo o Panoramax e excluindo o AmpereArchive e o site atual) através de uma fila baralhada em `localStorage`, evitando sugerir o site de onde o visitante veio (`document.referrer`).
 - **Mascote à espreita em ecrã largo, recolhida em telemóvel:** em desktop entra após um atraso curto ou 25% de scroll com um mini-balão colapsável (que recolhe para a mascote ao fim de 12 s sem foco nem rato); em telemóvel arranca recolhida apenas na mascote circular (`54×54` px), abrindo o balão ao toque. Fechar (`×`) adia por 7 dias.
 - **Fallback inline antes do rodapé:** quando `#install-bar` está visível, o ecrã é muito baixo ou a página marca `data-defer`/`data-mode="inline"` (mapas, upload, assistentes), o widget renderiza um mini-balão discreto em linha antes de `<footer>` (ou em `[data-vizinho-slot]`).
-- **Páginas excluídas:** omite-se automaticamente em `/grupo/`, páginas legais e páginas com `noindex` (como `404`), respeita `prefers-reduced-motion`, os temas claro/escuro/alto contraste e acompanha alterações de `<html lang>`.
+- **Páginas excluídas:** omite-se automaticamente em `/grupo/`, páginas legais e páginas com `noindex` (como `404`), respeita `prefers-reduced-motion` e os temas claro/escuro/alto contraste, e acompanha alterações de `<html lang>`.
