@@ -163,11 +163,11 @@
       },
       "desc": {
         "pt": "Compara os tarifários de quem te vende a energia na rede MOBI.E. Faz as contas com as tarifas de acesso às redes, o preço do mercado ibérico e os impostos, à hora a que carregas.",
-        "en": "Compares the tariffs of whoever sells you the energy on the MOBI.E network. It does the maths with the grid access tariffs, the Iberian market price and the taxes, at the hour you charge."
+        "en": "Compares the tariffs of the companies that sell energy on the MOBI.E network. It does the maths with the grid access tariffs, the Iberian market price and the taxes, at the hour you charge."
       },
       "short": {
         "pt": "Compara os tarifários de quem te vende a energia na rede MOBI.E.",
-        "en": "Compare the tariffs of whoever sells you energy on the MOBI.E network."
+        "en": "Compare the tariffs of the companies that sell energy on the MOBI.E network."
       }
     },
     {
