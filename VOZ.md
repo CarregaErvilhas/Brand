@@ -18,7 +18,7 @@ Alguém que percebe do assunto e o explica como gente. Sabe do que fala, vai dir
 6. **Humor leve, nunca à custa do leitor.** Uma imagem certeira vale mais do que uma piada. Sem emojis. No máximo um ponto de exclamação por página.
 7. **Cor, não factos novos.** Uma comparação pode dar vida a uma frase, mas não pode afirmar o que a fonte não diz.
 8. **Respeitar o leitor.** Não explicar o óbvio, não repetir, não encher. Se a resposta é "depende", diz logo de quê.
-9. **A comunidade primeiro.** Somos "a mesma comunidade" e "uma ferramenta comunitária". O uso normal é gratuito para quem conduz; o uso comercial ou intensivo paga, e esse dinheiro suporta os sites. Quando a licença vem a propósito, uma frase com o link para a página de licenciamento chega. O código é aberto e diz-se onde está.
+9. **A comunidade primeiro.** Somos "a mesma comunidade" e "uma ferramenta comunitária". O uso normal é gratuito para quem conduz; o uso comercial ou intensivo paga, e é esse dinheiro que mantém os sites no ar. Quando a licença vem a propósito, uma frase com o link para a página de licenciamento chega. O código é aberto e diz-se onde está.
 
 ## A mascote fala na primeira pessoa
 
@@ -39,9 +39,10 @@ O título diz o que eu faço e quem faz o resto. Os outros sites são "os vizinh
 
 ## Língua
 
-- **pt-PT, com o Acordo Ortográfico de 1990** (elétrico, objetiva, leem) em todo o texto em português dos sites, comentários de código em português e ficheiros Markdown do grupo, sem exceções. O Comparador CEME ainda usa grafia pré-AO90 fora da página do grupo, contra esta regra.
+- **pt-PT, com o Acordo Ortográfico de 1990** (elétrico, objetiva, leem) em todo o texto em português dos sites, comentários de código em português e ficheiros Markdown do grupo, sem exceções.
 - **Inglês britânico** nas versões em inglês: neighbours, maths, colour.
 - **Nomes como as entidades os escrevem:** MOBI.E (em maiúsculas), DGEG, UVE, NAP, CEME, OPC, DPC.
+- **NAP, e não PAN.** É o nome que vem do AFIR. De vez em quando explica-se: "NAP, o Ponto de Acesso Nacional (PAN)".
 - **Termos do glossário do Voltaria** (`glossario.md` no Voltaria). Os anglicismos que lá estão (wallbox, eMSP, kilowatt) usam-se; os outros não ("charging" não).
 - **Os nomes dos sites escrevem-se sempre igual:** O Carro Elétrico (com "d'O" na contração), ohmigo (sempre em minúsculas, mesmo no início da frase), Voltaria, Comparador CEME ("EV Tariff Comparison" em inglês), Postos PT, olh'o'posto (minúsculas, com os dois apóstrofos), Panoramax, AmpereArchive.
 
