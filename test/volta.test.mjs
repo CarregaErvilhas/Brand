@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { LIMITS, decodeTrip, encodeTrip, goLinks, kmBetween, missions, plan, routeLinks, sendLinks } from '../volta.js';
+import { readPoint } from '../volta-ui.js';
+import { LIMITS, decodeTrip, encodeTrip, goLinks, kmBetween, missions, plan, resume, routeLinks, sendLinks } from '../volta.js';
 
 const START = { lat: 41.157, lon: -8.579 };
 // Around the start: dy and dx in thousandths of a degree (about 111 and 84 m).
@@ -108,4 +109,23 @@ test('the share link carries the stops and not the start', () => {
 
 test('kmBetween: Porto to Lisbon', () => {
   assert.ok(Math.abs(kmBetween({ lat: 41.1496, lon: -8.611 }, { lat: 38.7223, lon: -9.1393 }) - 274) < 2);
+});
+
+test('resume: the stops still open, in order, without a start', () => {
+  const list = places(site('EDP-PRT-00001', 2, 0), site('EDP-PRT-00002', 5, 0));
+  const t = resume(list, { ids: ['EDP-PRT-00002', 'EDP-PRT-00777', 'EDP-PRT-00001'], mode: 'foot' });
+  assert.deepEqual(t.stops.map((s) => s.id), ['EDP-PRT-00002', 'EDP-PRT-00001']);
+  assert.equal(t.gone, 1);
+  assert.equal(t.stops[0].legKm, null);
+  assert.ok(t.stops[1].legKm > 0.3);
+  assert.equal(new URL(routeLinks(null, t.stops, 'foot')[0]).searchParams.get('destination'), `${list[0].lat},${list[0].lon}`);
+});
+
+test('readPoint: decimals, decimal commas and Google Maps links, never a name', () => {
+  const p = { lat: 41.157, lon: -8.579 };
+  for (const s of ['41.157, -8.579', '41.157 -8.579', '41,157 -8,579', '41,157; -8,579',
+    'https://www.google.com/maps/@41.157,-8.579,17z', 'https://www.google.com/maps?q=41.157,-8.579',
+    'https://www.google.com/maps/dir/?api=1&destination=41.157%2C-8.579',
+    'https://www.google.com/maps/place/X/@40.1,-8.1,17z/data=!3d41.157!4d-8.579']) assert.deepEqual(readPoint(s), p, s);
+  for (const s of ['', 'Porto', '41.157', '91.5, 8.1', 'https://maps.app.goo.gl/abc', 'https://x/%']) assert.equal(readPoint(s), null, s);
 });

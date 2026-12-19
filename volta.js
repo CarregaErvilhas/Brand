@@ -170,6 +170,19 @@ export function plan(places, { start, mode, minutes, km, stops = LIMITS.stops, s
   return { stops: out, km: now.km, minutes: now.minutes, travelMinutes: travel + backMinutes, backKm, backMinutes };
 }
 
+// A trip from its ids (a shared link, a reload): no start, so the first leg has
+// no length. `gone`: how many need nothing any more, or are unknown.
+export function resume(places, { ids, mode }) {
+  const m = MODES[mode];
+  const byId = new Map(places.map((p) => [p.id, p]));
+  const found = ids.map((id) => byId.get(id)).filter(Boolean);
+  const stops = found.map((p, i) => {
+    const legKm = i ? kmBetween(found[i - 1], p) * m.detour : null;
+    return { ...p, legKm, legMinutes: i ? (legKm / m.kmh(legKm)) * 60 : null, stopMinutes: m.stop + (p.asks.length ? m.ask : 0) };
+  });
+  return { stops, gone: ids.length - found.length };
+}
+
 // 2-opt by time, never longer in km.
 function uncross(route, measure) {
   let best = route;
@@ -204,8 +217,9 @@ export function goLinks(p, mode) {
 // The whole trip in Google Maps, in as many links as its limit asks for: nine
 // waypoints in the app, three in a phone's browser. The first one leaves from
 // where the person is, so the start is in none but the last (the way back).
+// Without a start it ends at the last stop.
 export function routeLinks(start, stops, mode, waypoints = 9) {
-  const points = [...stops, start];
+  const points = start ? [...stops, start] : [...stops];
   const out = [];
   for (let i = 0; i < points.length; i += waypoints + 1) {
     const part = points.slice(i, i + waypoints + 1);
