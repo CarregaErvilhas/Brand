@@ -65,7 +65,7 @@ test('missions: bad rows are left out; a file with none that can be read is refu
 
 test('plan: stays inside the time and the distance, both ways counted', () => {
   const all = places(...Array.from({ length: 80 }, (_, i) => site(`EDP-PRT-${i}`, (i % 9) * 3 - 12, Math.floor(i / 9) * 4 - 16)));
-  for (const mode of ['foot', 'car']) {
+  for (const mode of ['foot', 'micro', 'car']) {
     for (const limit of [{ minutes: 30 }, { minutes: 90 }, { km: 3 }, { minutes: 120, km: 2 }]) {
       const t = plan(all, { start: START, mode, ...limit });
       assert.ok(t.stops.length > 0, JSON.stringify({ mode, limit }));
@@ -127,12 +127,15 @@ test('links: a location and a station go to their own pages, answers to the ques
   const station = sendLinks({ id: 'EDP-PRT-00009', asks: [] }, 'en');
   assert.equal(station.photo, 'https://olhaoposto.ocarroeletrico.com/en/upload?posto=EDP-PRT-00009');
   assert.ok(goLinks(START, 'foot').google.endsWith('destination=41.157%2C-8.579&travelmode=walking'));
+  assert.ok(goLinks(START, 'micro').google.endsWith('destination=41.157%2C-8.579&travelmode=bicycling'));
+  assert.ok(goLinks(START, 'car').google.endsWith('destination=41.157%2C-8.579&travelmode=driving'));
 });
 
 test('the share link carries the stops and not the start', () => {
   const hash = encodeTrip('foot', [{ id: 'HUB-w1' }, { id: 'OSM-n2' }]);
   assert.equal(hash, 'v1=foot;HUB-w1,OSM-n2');
   assert.deepEqual(decodeTrip('#' + hash), { mode: 'foot', ids: ['HUB-w1', 'OSM-n2'] });
+  assert.deepEqual(decodeTrip('#v1=micro;HUB-w1'), { mode: 'micro', ids: ['HUB-w1'] });
   for (const bad of ['', null, '#v1=boat;HUB-w1', '#v1=car;', '#v1=car;<script>', '#x']) assert.equal(decodeTrip(bad), null);
 });
 
