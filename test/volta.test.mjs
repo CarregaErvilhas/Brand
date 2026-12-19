@@ -129,6 +129,9 @@ test('links: a location and a station go to their own pages, answers to the ques
   assert.ok(goLinks(START, 'foot').google.endsWith('destination=41.157%2C-8.579&travelmode=walking'));
   assert.ok(goLinks(START, 'micro').google.endsWith('destination=41.157%2C-8.579&travelmode=bicycling'));
   assert.ok(goLinks(START, 'car').google.endsWith('destination=41.157%2C-8.579&travelmode=driving'));
+  assert.ok(goLinks(START, 'foot').apple.endsWith('dirflg=w'));
+  assert.ok(goLinks(START, 'micro').apple.endsWith('dirflg=b'));
+  assert.ok(goLinks(START, 'car').apple.endsWith('dirflg=d'));
 });
 
 test('the share link carries the stops and not the start', () => {

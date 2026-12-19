@@ -232,7 +232,7 @@ export function goLinks(p, mode) {
   const at = encodeURIComponent(ll(p));
   return {
     google: `https://www.google.com/maps/dir/?api=1&destination=${at}&travelmode=${travel(mode)}`,
-    apple: `https://maps.apple.com/?daddr=${at}&dirflg=${mode === 'foot' ? 'w' : 'd'}`,
+    apple: `https://maps.apple.com/?daddr=${at}&dirflg=${mode === 'foot' ? 'w' : mode === 'micro' ? 'b' : 'd'}`,
     waze: `https://waze.com/ul?ll=${at}&navigate=yes`,
     osm: `https://www.openstreetmap.org/?mlat=${p.lat}&mlon=${p.lon}#map=18/${p.lat}/${p.lon}`,
   };
