@@ -23,8 +23,8 @@ const T = {
     or: 'Ou escreve coordenadas, ou cola uma liga\u00e7\u00e3o do Google Maps', orPlace: 'Ou escreve uma terra, uma morada ou coordenadas',
     private: 'O ponto de partida fica no teu telem\u00f3vel: n\u00e3o o guardamos nem vai na liga\u00e7\u00e3o que partilhares.',
     privateGeo: 'A tua localiza\u00e7\u00e3o fica no teu telem\u00f3vel. Se escreveres uma terra ou morada, \u00e9 o OpenStreetMap que a procura.',
-    how: 'Como vais?', foot: 'A p\u00e9', car: 'De carro', time: 'Quanto tempo tens?', km: 'M\u00e1ximo de quil\u00f3metros (opcional)',
-    go: 'Planear a volta', planning: 'A planear\u2026',
+    how: 'Como vais?', foot: 'A p\u00e9', car: 'De carro', time: 'Quanto tempo tens?', km: 'M\u00e1ximo de quil\u00f3metros',
+    go: 'Planear {t} {how}', goFoot: 'a p\u00e9', goCar: 'de carro', limit: 'Limitar os quil\u00f3metros', planning: 'A planear\u2026',
     eStart: 'Diz de onde sais: usa a tua localiza\u00e7\u00e3o ou escreve um s\u00edtio.', eFound: 'N\u00e3o encontr\u00e1mos esse s\u00edtio. Tenta outro nome, ou coordenadas.',
     eGeo: 'N\u00e3o conseguimos saber onde est\u00e1s. Escreve o s\u00edtio em vez disso.', eKm: 'Escreve um n\u00famero entre 1 e 300.',
     eLoad: 'N\u00e3o conseguimos carregar os postos. Tenta outra vez daqui a pouco.',
@@ -35,9 +35,9 @@ const T = {
     whole: 'Abrir tudo no Google Maps', wholeN: 'Google Maps, parte {i} de {n}', wholeNote: 'Se abrir no browser em vez da app, o Google Maps s\u00f3 mostra tr\u00eas paragens.',
     share: 'Partilhar', copied: 'Liga\u00e7\u00e3o copiada.', copyFail: 'Copia a liga\u00e7\u00e3o da barra de endere\u00e7o.', again: 'Planear outra',
     map: 'Esquema da volta: a lista abaixo tem as mesmas paragens.', startMark: 'Partida', openWith: 'Abrir o caminho com',
-    next: 'A pr\u00f3xima', done: 'Feita', skipped: 'Saltada', photo: 'Falta uma foto', ask: 'Falta uma resposta', maybe: 'Pode n\u00e3o haver aqui nenhum posto.',
+    next: 'A seguir', done: 'Feita', skipped: 'Saltada', photo: 'Falta uma foto', ask: 'Falta uma resposta', both: 'Faltam uma foto e uma resposta', end: 'De volta \u00e0 partida', maybe: 'Pode n\u00e3o haver aqui nenhum posto.',
     leg: '{km} km, {t}', noName: 'Posto {id}', says: 'O que falta saber', by: 'Nota de', on: 'no mapa Ca\u00e7a aos Postos', osmNote: 'Nota no OpenStreetMap',
-    nav: 'Ir', send: 'Enviar foto', answer: 'Responder', page: 'Ver a p\u00e1gina', mark: 'Feita', skip: 'Saltar', undo: 'Repor', more: 'Ver op\u00e7\u00f5es', of: '{a}: {b}',
+    nav: 'Ir', send: 'Enviar foto', answer: 'Responder', page: 'Ver a p\u00e1gina', mark: 'Feita', skip: 'Saltar', undo: 'Repor', more: 'Op\u00e7\u00f5es', of: '{a}: {b}',
     min: '{n} min', h: '{h} h', hm: '{h} h {m}',
   },
   en: {
@@ -45,8 +45,8 @@ const T = {
     or: 'Or type coordinates, or paste a Google Maps link', orPlace: 'Or type a town, an address or coordinates',
     private: 'Your starting point stays on your phone: we do not store it and it is not in the link you share.',
     privateGeo: 'Your location stays on your phone. If you type a town or address, OpenStreetMap looks it up.',
-    how: 'How are you going?', foot: 'On foot', car: 'By car', time: 'How long have you got?', km: 'Maximum kilometres (optional)',
-    go: 'Plan the trip', planning: 'Planning\u2026',
+    how: 'How are you going?', foot: 'On foot', car: 'By car', time: 'How long have you got?', km: 'Maximum kilometres',
+    go: 'Plan {t} {how}', goFoot: 'on foot', goCar: 'by car', limit: 'Limit the kilometres', planning: 'Planning\u2026',
     eStart: 'Say where you start: use your location or type a place.', eFound: 'We could not find that place. Try another name, or coordinates.',
     eGeo: 'We could not tell where you are. Type the place instead.', eKm: 'Type a number between 1 and 300.',
     eLoad: 'We could not load the stations. Try again in a little while.',
@@ -57,9 +57,9 @@ const T = {
     whole: 'Open it all in Google Maps', wholeN: 'Google Maps, part {i} of {n}', wholeNote: 'If it opens in the browser rather than the app, Google Maps only shows three stops.',
     share: 'Share', copied: 'Link copied.', copyFail: 'Copy the link from the address bar.', again: 'Plan another',
     map: 'Sketch of the trip: the list below has the same stops.', startMark: 'Start', openWith: 'Open directions with',
-    next: 'Next', done: 'Done', skipped: 'Skipped', photo: 'Needs a photo', ask: 'Needs an answer', maybe: 'There may be no charger here.',
+    next: 'Next', done: 'Done', skipped: 'Skipped', photo: 'Needs a photo', ask: 'Needs an answer', both: 'Needs a photo and an answer', end: 'Back to the start', maybe: 'There may be no charger here.',
     leg: '{km} km, {t}', noName: 'Station {id}', says: 'What we need to know', by: 'Note by', on: 'on the Ca\u00e7a aos Postos map', osmNote: 'Note on OpenStreetMap',
-    nav: 'Go', send: 'Send a photo', answer: 'Answer', page: 'See the page', mark: 'Done', skip: 'Skip', undo: 'Undo', more: 'See options', of: '{a}: {b}',
+    nav: 'Go', send: 'Send a photo', answer: 'Answer', page: 'See the page', mark: 'Done', skip: 'Skip', undo: 'Undo', more: 'Options', of: '{a}: {b}',
     min: '{n} min', h: '{h} h', hm: '{h} h {m}',
   },
 };
@@ -171,7 +171,9 @@ export function mount(root, {
       el('div', { class: 'volta-choices' }, options.map(([value, text]) => el('span', { class: 'volta-choice' },
         el('input', { type: 'radio', name, id: `volta-${name}-${value}`, value, checked: value === current, onchange: () => set(value) }),
         el('label', { for: `volta-${name}-${value}` }, text)))));
-    const submit = el('button', { class: 'volta-btn volta-primary', type: 'submit' }, t.go);
+    const submit = el('button', { class: 'volta-btn volta-primary', type: 'submit' });
+    const label = () => { submit.textContent = fill(t.go, { t: span(form.minutes), how: form.mode === 'foot' ? t.goFoot : t.goCar }); };
+    label();
     const locate = el('button', {
       class: 'volta-btn', type: 'button', onclick: () => {
         const mine = ++run;
@@ -217,16 +219,17 @@ export function mount(root, {
         } catch {
           if (mine === run) stop(t.eLoad);
         } finally {
-          submit.disabled = false; submit.textContent = t.go;
+          submit.disabled = false; label();
         }
       },
     },
     el('fieldset', {}, el('legend', {}, t.start), locate, ok,
       el('label', { for: 'volta-from' }, geocode ? t.orPlace : t.or), place, error,
       el('p', { class: 'volta-small', id: 'volta-p' }, geocode ? t.privateGeo : t.private)),
-    radios('mode', t.how, [['foot', t.foot], ['car', t.car]], form.mode, (v) => { form.mode = v; }),
-    radios('minutes', t.time, TIMES.map((m) => [m, span(m)]), form.minutes, (v) => { form.minutes = v; }),
-    el('div', { class: 'volta-field' }, el('label', { for: 'volta-km' }, t.km), km, kmError),
+    radios('mode', t.how, [['foot', t.foot], ['car', t.car]], form.mode, (v) => { form.mode = v; label(); }),
+    radios('minutes', t.time, TIMES.map((m) => [m, span(m)]), form.minutes, (v) => { form.minutes = v; label(); }),
+    el('details', { open: !!form.km }, el('summary', {}, t.limit),
+      el('div', { class: 'volta-field' }, el('label', { for: 'volta-km' }, t.km), km, kmError)),
     submit);
     body.replaceChildren(f);
   }
@@ -249,48 +252,51 @@ export function mount(root, {
     const links = routeLinks(start, left.length ? left : trip.stops, trip.mode);
     const pick = el('select', { id: 'volta-app', onchange: () => { app = pick.value; keep(); drawStops(); } },
       Object.entries(APPS).map(([id, name]) => el('option', { value: id, selected: id === app }, name)));
-    const parts = [
-      title,
-      el('p', {}, trip.km ? fill(t.sum, { s: count, km: num(trip.km), t: span(trip.minutes) }) : `${count}.`, ' ', t.approx,
-        trip.mode === 'car' ? ` ${t.safe}` : ''),
-      trip.gone ? el('p', { class: 'volta-small' }, trip.gone === 1 ? t.gone1 : fill(t.goneN, { n: trip.gone })) : null,
-      sketch(),
-      el('div', { class: 'volta-row' },
-        links.map((href, i) => out(href, links.length === 1 ? t.whole : fill(t.wholeN, { i: i + 1, n: links.length }))),
-        el('button', { class: 'volta-btn', type: 'button', onclick: share }, t.share),
-        el('button', { class: 'volta-btn', type: 'button', onclick: leave }, t.again)),
-      n > 3 ? el('p', { class: 'volta-small' }, t.wholeNote) : null,
-      el('div', { class: 'volta-field volta-inline' }, el('label', { for: 'volta-app' }, t.openWith), pick),
-      progress, list,
-    ];
-    body.replaceChildren(...parts.filter(Boolean));
+    const map = el('div', { class: 'volta-sketch' });
+    body.replaceChildren(...[
+      el('div', { class: 'volta-head' }, title,
+        el('p', {}, trip.km ? fill(t.sum, { s: count, km: num(trip.km), t: span(trip.minutes) }) : `${count}.`, ' ', t.approx,
+          trip.mode === 'car' ? ` ${t.safe}` : ''),
+        trip.gone ? el('p', { class: 'volta-small' }, trip.gone === 1 ? t.gone1 : fill(t.goneN, { n: trip.gone })) : null),
+      map, progress, list,
+      el('div', { class: 'volta-foot' },
+        el('div', { class: 'volta-row' },
+          links.map((href, i) => out(href, links.length === 1 ? t.whole : fill(t.wholeN, { i: i + 1, n: links.length })))),
+        n > 3 ? el('p', { class: 'volta-small' }, t.wholeNote) : null,
+        el('div', { class: 'volta-field volta-inline' }, el('label', { for: 'volta-app' }, t.openWith), pick),
+        el('div', { class: 'volta-row' },
+          el('button', { class: 'volta-btn', type: 'button', onclick: share }, t.share),
+          el('button', { class: 'volta-btn', type: 'button', onclick: leave }, t.again))),
+    ]);
 
     function drawStops() {
       const done = trip.stops.filter((s) => marks[s.id] === 'done').length;
       progress.textContent = nextId() ? fill(t.progress, { n: done, m: n }) : `${fill(t.progress, { n: done, m: n })}. ${t.allDone}`;
-      list.replaceChildren(...trip.stops.map((s, i) => card(s, i)));
+      list.replaceChildren(...[
+        start ? el('li', { class: 'volta-end' }, el('p', {}, t.startMark)) : null,
+        ...trip.stops.map((s, i) => card(s, i)),
+        start ? el('li', { class: 'volta-end' }, leg({ legKm: trip.backKm, legMinutes: trip.backMinutes }), el('p', {}, t.end)) : null,
+      ].filter(Boolean));
+      map.replaceChildren(...[sketch()].filter(Boolean));
     }
     const mark = (s, i, value) => {
       if (value) marks[s.id] = value; else delete marks[s.id];
       keep(); drawStops();
       // The button pressed is gone: go to the stop that is next now.
       const to = value ? trip.stops.findIndex((x) => x.id === nextId()) : i;
-      const h = to < 0 ? title : list.children[to].querySelector('h3');
+      const h = to < 0 ? title : list.querySelectorAll('h3')[to];
       h.focus();
       say(progress.textContent);
     };
+    const leg = (s) => (s.legKm === null ? null
+      : el('p', { class: 'volta-leg' }, fill(t.leg, { km: num(Math.max(0.1, s.legKm)), t: span(s.legMinutes) })));
     function card(s, i) {
       const state = marks[s.id];
       const isNext = s.id === nextId();
       const name = s.name || fill(t.noName, s);
       const go = sendLinks(s, code);
       const about = (a) => fill(t.of, { a, b: name });
-      const tags = [
-        isNext ? el('span', { class: 'volta-tag volta-tag-next' }, t.next) : null,
-        state ? el('span', { class: 'volta-tag' }, t[state]) : null,
-        s.photo ? el('span', { class: 'volta-tag volta-tag-photo' }, t.photo) : null,
-        s.asks.length ? el('span', { class: 'volta-tag volta-tag-ask' }, t.ask) : null,
-      ];
+      const need = s.photo && s.asks.length ? t.both : s.photo ? t.photo : t.ask;
       const buttons = el('div', { class: 'volta-row' },
         out(goLinks(s, trip.mode)[app], t.nav, isNext ? ' volta-primary' : '', about(t.nav)),
         s.photo ? out(go.photo, t.send, '', about(t.send)) : null,
@@ -300,10 +306,12 @@ export function mount(root, {
           el('button', { class: 'volta-btn', type: 'button', 'aria-label': about(t.mark), onclick: () => mark(s, i, 'done') }, t.mark),
           el('button', { class: 'volta-btn', type: 'button', 'aria-label': about(t.skip), onclick: () => mark(s, i, 'skipped') }, t.skip),
         ]);
-      return el('li', { class: `volta-stop${isNext ? ' volta-next' : ''}${state ? ' volta-past' : ''}` },
-        el('h3', { tabindex: -1 }, `${i + 1}. ${name}`),
-        el('p', { class: 'volta-tags' }, tags),
-        s.legKm === null ? null : el('p', { class: 'volta-small' }, fill(t.leg, { km: num(Math.max(0.1, s.legKm)), t: span(s.legMinutes) })),
+      return el('li', { class: `volta-stop${isNext ? ' volta-next' : ''}${state ? ' volta-past' : ''}`, 'aria-current': isNext ? 'step' : null },
+        leg(s),
+        el('span', { class: 'volta-mark', 'aria-hidden': 'true' }, state === 'done' ? '\u2713' : state ? '\u2013' : String(i + 1)),
+        el('div', { class: 'volta-what' },
+        el('h3', { tabindex: -1 }, el('span', { class: 'volta-sr' }, `${i + 1}. `), name),
+        el('p', { class: 'volta-need' }, state ? t[state] : isNext ? fill(t.of, { a: t.next, b: need.charAt(0).toLowerCase() + need.slice(1) }) : need),
         s.maybe ? el('p', { class: 'volta-small' }, t.maybe) : null,
         state ? null : s.asks.map((a, k) => [
           el('p', { class: 'volta-says' }, s.asks.length > 1 ? `${t.says} (${k + 1})` : t.says),
@@ -312,7 +320,7 @@ export function mount(root, {
             ? [`${t.by} `, el('a', { href: LEAD_CREDIT.url, target: '_blank', rel: 'noopener' }, LEAD_CREDIT.name), ` ${t.on}`]
             : a.osm ? el('a', { href: `https://www.openstreetmap.org/${a.osm}`, target: '_blank', rel: 'noopener' }, t.osmNote) : t.osmNote),
         ]),
-        isNext ? buttons : el('details', {}, el('summary', { 'aria-label': about(t.more) }, t.more), buttons));
+        isNext ? buttons : el('details', {}, el('summary', { 'aria-label': about(t.more) }, t.more), buttons)));
     }
     drawStops();
     if (focus) title.focus();
@@ -336,7 +344,7 @@ export function mount(root, {
 
   // Straight lines between the stops: no map tiles, so nobody else learns where.
   function sketch() {
-    const [W, H, pad] = [640, 400, 34];
+    const [W, tall, pad] = [360, 230, 24];
     const pts = [...trip.stops, ...(start ? [start] : [])];
     if (pts.length < 2) return null;
     const lats = pts.map((p) => p.lat);
@@ -345,18 +353,29 @@ export function mount(root, {
     const [y0, x0] = [mid(lats), mid(lons)];
     const kx = Math.cos((y0 * Math.PI) / 180);
     const size = (a) => Math.max(...a) - Math.min(...a);
-    const k = Math.min((W - 2 * pad) / Math.max(size(lons) * kx, 1e-4), (H - 2 * pad) / Math.max(size(lats), 1e-4));
+    const k = Math.min((W - 2 * pad) / Math.max(size(lons) * kx, 1e-4), (tall - 2 * pad) / Math.max(size(lats), 1e-4));
+    const H = Math.round(Math.max(2 * pad + size(lats) * k, 70));
     const at = (p) => [W / 2 + (p.lon - x0) * kx * k, H / 2 - (p.lat - y0) * k].map((v) => Math.round(v * 10) / 10);
     const path = [...(start ? [start] : []), ...trip.stops, ...(start ? [start] : [])].map(at);
-    const dots = trip.stops.map((s, i) => {
-      const [cx, cy] = at(s);
-      return svg('g', { class: s.asks.length ? 'volta-dot volta-dot-ask' : 'volta-dot' },
-        svg('circle', { cx, cy, r: 13 }), svg('text', { x: cx, y: cy + 5, 'text-anchor': 'middle' }, String(i + 1)));
+    // Stops this close share a mark: "3-6".
+    const groups = [];
+    trip.stops.forEach((s, i) => {
+      const [x, y] = at(s);
+      const g = groups.at(-1);
+      if (g && Math.hypot(x - g.x, y - g.y) < 24) { g.to = i + 1; g.all.push(s); } else groups.push({ x, y, from: i + 1, to: i + 1, all: [s] });
+    });
+    const next = nextId();
+    const dots = groups.map((g) => {
+      const text = g.from === g.to ? String(g.from) : `${g.from}\u2013${g.to}`;
+      const w = Math.max(22, text.length * 7 + 10);
+      const cls = g.all.some((s) => s.id === next) ? ' volta-dot-next' : g.all.every((s) => marks[s.id]) ? ' volta-dot-past' : '';
+      return svg('g', { class: `volta-dot${cls}` },
+        svg('rect', { x: g.x - w / 2, y: g.y - 11, width: w, height: 22, rx: 11 }), svg('text', { x: g.x, y: g.y + 4.5, 'text-anchor': 'middle' }, text));
     });
     const marker = [];
     if (start) {
       const [x, y] = at(start);
-      marker.push(svg('path', { class: 'volta-start', d: `M${x - 9} ${y + 8}L${x} ${y - 10}L${x + 9} ${y + 8}Z` }, svg('title', {}, t.startMark)));
+      marker.push(svg('path', { class: 'volta-start', d: `M${x - 9} ${y}L${x} ${y - 9}L${x + 9} ${y}L${x} ${y + 9}Z` }, svg('title', {}, t.startMark)));
     }
     return svg('svg', { class: 'volta-map', viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': t.map },
       svg('polyline', { points: path.map((p) => p.join()).join(' ') }), ...dots.reverse(), ...marker);
