@@ -35,7 +35,7 @@ const T = {
     share: 'Partilhar', copied: 'Liga\u00e7\u00e3o copiada.', copyFail: 'Copia a liga\u00e7\u00e3o da barra de endere\u00e7o.', again: 'Planear outra',
     map: 'Esquema da volta: a lista abaixo tem as mesmas paragens.', startMark: 'Partida', openWith: 'Abrir o caminho com',
     next: 'A pr\u00f3xima', done: 'Feita', skipped: 'Saltada', photo: 'Falta uma foto', ask: 'Falta uma resposta', maybe: 'Pode n\u00e3o haver aqui nenhum posto.',
-    leg: '{km} km, {t}', noName: 'Posto sem nome', says: 'O que falta saber', by: 'Nota de', on: 'no mapa Ca\u00e7a aos Postos', osmNote: 'Nota no OpenStreetMap',
+    leg: '{km} km, {t}', noName: 'Posto {id}', says: 'O que falta saber', by: 'Nota de', on: 'no mapa Ca\u00e7a aos Postos', osmNote: 'Nota no OpenStreetMap',
     nav: 'Ir', send: 'Enviar foto', answer: 'Responder', page: 'Ver a p\u00e1gina', mark: 'Feita', skip: 'Saltar', undo: 'Repor', more: 'Ver op\u00e7\u00f5es', of: '{a}: {b}',
     min: '{n} min', h: '{h} h', hm: '{h} h {m}',
   },
@@ -57,7 +57,7 @@ const T = {
     share: 'Share', copied: 'Link copied.', copyFail: 'Copy the link from the address bar.', again: 'Plan another',
     map: 'Sketch of the trip: the list below has the same stops.', startMark: 'Start', openWith: 'Open directions with',
     next: 'Next', done: 'Done', skipped: 'Skipped', photo: 'Needs a photo', ask: 'Needs an answer', maybe: 'There may be no charger here.',
-    leg: '{km} km, {t}', noName: 'Unnamed station', says: 'What we need to know', by: 'Note by', on: 'on the Ca\u00e7a aos Postos map', osmNote: 'Note on OpenStreetMap',
+    leg: '{km} km, {t}', noName: 'Station {id}', says: 'What we need to know', by: 'Note by', on: 'on the Ca\u00e7a aos Postos map', osmNote: 'Note on OpenStreetMap',
     nav: 'Go', send: 'Send a photo', answer: 'Answer', page: 'See the page', mark: 'Done', skip: 'Skip', undo: 'Undo', more: 'See options', of: '{a}: {b}',
     min: '{n} min', h: '{h} h', hm: '{h} h {m}',
   },
@@ -124,7 +124,7 @@ export function mount(root, {
       if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
       else e.setAttribute(k, v === true ? '' : v);
     }
-    e.append(...kids.flat().filter((x) => x !== null && x !== undefined && x !== false));
+    e.append(...kids.flat(Infinity).filter((x) => x !== null && x !== undefined && x !== false));
     return e;
   };
   const svg = (tag, attrs, ...kids) => {
@@ -281,7 +281,7 @@ export function mount(root, {
     function card(s, i) {
       const state = marks[s.id];
       const isNext = s.id === nextId();
-      const name = s.name || t.noName;
+      const name = s.name || fill(t.noName, s);
       const go = sendLinks(s, code);
       const about = (a) => fill(t.of, { a, b: name });
       const tags = [
@@ -310,7 +310,7 @@ export function mount(root, {
           el('p', { class: 'volta-small' }, a.lead
             ? [`${t.by} `, el('a', { href: LEAD_CREDIT.url, target: '_blank', rel: 'noopener' }, LEAD_CREDIT.name), ` ${t.on}`]
             : a.osm ? el('a', { href: `https://www.openstreetmap.org/${a.osm}`, target: '_blank', rel: 'noopener' }, t.osmNote) : t.osmNote),
-        ]).flat(),
+        ]),
         isNext ? buttons : el('details', {}, el('summary', { 'aria-label': about(t.more) }, t.more), buttons));
     }
     drawStops();
