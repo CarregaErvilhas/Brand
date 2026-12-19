@@ -24,7 +24,8 @@ In European Portuguese, like the sites:
 | `license-bar.js`, `license-bar.css` | Optional non-persistent commercial-licensing notice bar. Appears once (or up to `data-max-views` times) below `<header>` (or inside `[data-license-slot]`), then stores `oce.license.ack` in `localStorage` with a 90-day TTL | `ceme` and `nap` |
 | `volta.js`, `volta-ui.js`, `volta.css` | "Volta", the trip game: from a start, a way of travelling and a time, a round trip over the places that need a photo or an answer. `volta.js` is the engine (no DOM or network, also for the MCP servers); `volta-ui.js` is the page (`mount(root, { lang, geocode })`). ES modules. They read olh'o'posto `/api/v1/sites` and Postos PT `data/confirmar.json`, so the page's `connect-src` needs both hosts | `nap` and `oop` |
 | `fonts/nunito-latin.woff2`, `fonts/OFL-Nunito.txt` | Nunito, latin subset, with its licence | The sites set in Nunito |
-| `SHA256SUMS` | sha256 of every file above | `check.py` |
+| `brindes/` | Keychains made from four mascots: `build.py` and the SVG, STL and 3MF files it writes. How to change them is in [`brindes/AGENTS.md`](brindes/AGENTS.md) | No site: for print shops |
+| `SHA256SUMS` | sha256 of every file above that a site serves | `check.py` |
 | `check.py` | Checks the kit, or a site's copy of it | CI here and in each site |
 
 A site's own voice stays in the site: the group page's title, lead and speech bubble, its markup and its CSS. `group.json` holds only what must read the same everywhere.
@@ -72,7 +73,7 @@ A release is a `vX.Y.Z` tag on `main`. Dependabot's `gitsubmodule` updater propo
 ## Licences
 
 - Code and text (`install.js`, `vizinho.js`, `vizinho.css`, `license-bar.js`, `license-bar.css`, `check.py`, `group.json`, the docs): [MIT](LICENSE).
-- **The mascots are not licensed.** Each file in `grupo/` is the brand of its own site of the group and may not be reused apart from a link to that site. `grupo/pano.svg` is the logo of the [Panoramax](https://panoramax.fr/) project, under that project's terms.
+- **The mascots are not licensed.** Each file in `grupo/` is the brand of its own site of the group and may not be reused apart from a link to that site. The same goes for the keychain drawings in `brindes/`; only `build.py` is MIT. `grupo/pano.svg` is the logo of the [Panoramax](https://panoramax.fr/) project, under that project's terms.
 - Nunito: [SIL Open Font License 1.1](fonts/OFL-Nunito.txt), shipped next to the font. A site that serves the font serves the licence with it.
 
 ## Contributing
