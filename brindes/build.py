@@ -56,7 +56,7 @@ def levels(rear=(), feat=(), top=()):
 # skip: the ground shadow. LEVEL has to follow if a mascot's SVG changes.
 SKIP = {'carro': {0}, 'ohmigo': set(), 'nap': {0}, 'oop': set()}
 LEVEL = {
-    'carro': levels(rear=[1, 2, 3, 4, 5, 29, 30], feat=[12, 15, 16, 21, 22, 23, 24, 26, 33], top=[13, 17, 18, 19, 20, 27]),
+    'carro': levels(rear=[1, 2, 3, 4, 5, 29, 30], feat=[12, 15, 16, 21, 22, 23, 24, 26, 33], top=[13, 17, 18, 19, 20]),
     'ohmigo': levels(rear=range(8), feat=[10, 11, 12, 13, 16, 17], top=[14, 15]),
     'nap': levels(feat=[2, 3, 4, 7, 8], top=[5, 6]),
     'oop': levels(rear=[0, 1, 2, 3, 5], feat=range(8, 15), top=[15, 16]),
@@ -224,9 +224,10 @@ def write(regs, *args, **kw):
 # Each returns (regions, outline colour, ring centre (x, y or None = as low as it fits), extra plate shape or None).
 def carro(for_3d=False):
     """The address is the road he drives on. The main site has no subdomain."""
-    els = elements('carro')
-    if for_3d:  # too fine to print: PRESS lettering, microphone lines, card and plate-bolt outlines
-        els = [(i, k, g.buffer(.9) if i == 14 else g, *rest) for i, k, g, *rest in els if i not in (28, 32) and not (i in (14, 27) and k == 'stroke')]
+    # 27 is the press card and 28 its IMPRENSA lettering: unreadable on a keychain, so the hat stays plain.
+    els = [(i, k, g, *rest) for i, k, g, *rest in elements('carro') if i not in (27, 28)]
+    if for_3d:  # too fine to print: microphone lines and plate-bolt outline
+        els = [(i, k, g.buffer(.9) if i == 14 else g, *rest) for i, k, g, *rest in els if i != 32 and not (i == 14 and k == 'stroke')]
     R = flatten('carro', els)
     road = box(-12, 279, 272, 325).buffer(-12).buffer(12)
     R = paint(R, road.difference(unary_union([r[0] for r in R]).buffer(.01)), CABLE, BODY)

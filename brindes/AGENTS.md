@@ -43,6 +43,6 @@ Two builds on the same machine with the pinned versions give identical files. Th
 ## Printing limits
 
 - Nunito Black, lower-case x-height from 2.2 to 2.8 mm. Keep strokes over 0.6 mm and gaps between letters over 0.2 mm for filament printing.
-- The 3D files leave out what is too fine: the IMPRENSA lettering, the microphone lines, the outlines of the press card and of the number plate's bolt. See `for_3d` in `carro()`.
+- The 3D files leave out what is too fine: the microphone lines and the outline of the number plate's bolt. See `for_3d` in `carro()`. The press card and its IMPRENSA lettering are not drawn at all: they cannot be read on a keychain, so the hat is plain.
 - A filament shop may take only 4 colours plus the base. For that, draw eyes and mouth as cut-outs that show a black base, which saves a colour, and merge similar tones. That variant is not in this repo.
 - Supplier names, prices and emails stay out of this repo.
