@@ -248,8 +248,7 @@ export function mount(root, {
     const title = el('h2', { tabindex: -1 }, t.title);
     const progress = el('p', { class: 'volta-progress' });
     const list = el('ol', { class: 'volta-stops' });
-    const left = trip.stops.filter((s) => !marks[s.id]);
-    const links = routeLinks(start, left.length ? left : trip.stops, trip.mode);
+    const whole = el('div', { class: 'volta-row' });
     const pick = el('select', { id: 'volta-app', onchange: () => { app = pick.value; keep(); drawStops(); } },
       Object.entries(APPS).map(([id, name]) => el('option', { value: id, selected: id === app }, name)));
     const map = el('div', { class: 'volta-sketch' });
@@ -260,8 +259,7 @@ export function mount(root, {
         trip.gone ? el('p', { class: 'volta-small' }, trip.gone === 1 ? t.gone1 : fill(t.goneN, { n: trip.gone })) : null),
       map, progress, list,
       el('div', { class: 'volta-foot' },
-        el('div', { class: 'volta-row' },
-          links.map((href, i) => out(href, links.length === 1 ? t.whole : fill(t.wholeN, { i: i + 1, n: links.length })))),
+        whole,
         n > 3 ? el('p', { class: 'volta-small' }, t.wholeNote) : null,
         el('div', { class: 'volta-field volta-inline' }, el('label', { for: 'volta-app' }, t.openWith), pick),
         el('div', { class: 'volta-row' },
@@ -278,6 +276,9 @@ export function mount(root, {
         start ? el('li', { class: 'volta-end' }, leg({ legKm: trip.backKm, legMinutes: trip.backMinutes }), el('p', {}, t.end)) : null,
       ].filter(Boolean));
       map.replaceChildren(...[sketch()].filter(Boolean));
+      const left = trip.stops.filter((s) => !marks[s.id]);
+      const links = routeLinks(start, left.length ? left : trip.stops, trip.mode);
+      whole.replaceChildren(...links.map((href, i) => out(href, links.length === 1 ? t.whole : fill(t.wholeN, { i: i + 1, n: links.length }))));
     }
     const mark = (s, i, value) => {
       if (value) marks[s.id] = value; else delete marks[s.id];
@@ -381,16 +382,22 @@ export function mount(root, {
       svg('polyline', { points: path.map((p) => p.join()).join(' ') }), ...dots.reverse(), ...marker);
   }
 
+  // The form, with no trip behind it: one still loading must not come back.
+  function noTrip() {
+    trip = null; marks = {}; run++;
+    say('');
+    drawForm();
+  }
   async function open() {
     const asked = decodeTrip(location.hash);
-    if (!asked) { drawForm(); return; }
+    if (!asked) { noTrip(); return; }
     const mine = ++run;
     say(t.planning);
     try {
       const r = resume(await places(), asked);
       if (mine !== run) return;
       say('');
-      if (!r.stops.length) { drawForm(); say(t.allDone); return; }
+      if (!r.stops.length) { noTrip(); say(t.allDone); return; }
       trip = { mode: asked.mode, ...r };
       const old = readStore();
       // Done on this phone, for this very trip.
@@ -400,7 +407,7 @@ export function mount(root, {
         ? Object.fromEntries(Object.entries(old.marks || {}).filter(([id, v]) => ids.has(id) && (v === 'done' || v === 'skipped'))) : {};
       drawTrip(false);
     } catch {
-      if (mine === run) { drawForm(); say(t.eLoad); }
+      if (mine === run) { noTrip(); say(t.eLoad); }
     }
   }
   addEventListener('hashchange', () => { start = null; here = false; open(); });

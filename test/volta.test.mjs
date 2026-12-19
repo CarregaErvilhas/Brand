@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readPoint } from '../volta-ui.js';
-import { LIMITS, decodeTrip, encodeTrip, goLinks, kmBetween, missions, plan, resume, routeLinks, sendLinks, tripAnswer } from '../volta.js';
+import { LEAD_CREDIT, LIMITS, decodeTrip, encodeTrip, goLinks, kmBetween, missions, plan, resume, routeLinks, sendLinks, tripAnswer } from '../volta.js';
 
 const START = { lat: 41.157, lon: -8.579 };
 // Around the start: dy and dx in thousandths of a degree (about 111 and 84 m).
@@ -139,7 +139,7 @@ test('tripAnswer: what each stop needs, where to send it, and the credit of a le
   assert.ok(photo.send_photo.endsWith('/en/upload?posto=EDP-PRT-00001') && !photo.questions);
   assert.deepEqual(lead.needs, ['answer']);
   assert.equal(lead.may_have_no_charger, true);
-  assert.equal(lead.questions[0].credit.name, 'Alexandre Moleiro');
+  assert.equal(lead.questions[0].credit.name, LEAD_CREDIT.name);
   assert.deepEqual(decodeTrip(new URL(a.trip_page).hash).ids, a.stops.map((s) => s.id));
   const none = tripAnswer(plan([], { ...opts, minutes: 60 }), { ...opts, page: 'https://x/trip' });
   assert.deepEqual([none.stops, none.trip_page, none.google_maps], [[], undefined, undefined]);
