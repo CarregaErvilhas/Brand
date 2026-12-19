@@ -241,7 +241,7 @@ def ohmigo(for_3d=False):
     """The address climbs the left side; the cable stays at the bottom, in white to read on the dark plate."""
     R = recolour(flatten('ohmigo', elements('ohmigo')), '#999773', '#fb7185', keep_shine=False)  # blended cheeks look brown: solid pink
     R = recolour(R, CABLE, WHITE, keep_shine=False)
-    R = write(R, arc(130, 150, 150, -135, -30), [('ohmigo.', YELLOW), (DOMAIN, WHITE)])
+    R = write(R, arc(130, 150, 150, -160, -20), [('ohmigo.', YELLOW), (DOMAIN, WHITE)])
     return R, '#14532d', (130, 27), None
 
 
