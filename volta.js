@@ -1,3 +1,4 @@
+// @ts-nocheck: plain JS; the sites that type check import it as is.
 // "Volta": plans a round trip over places that need a photo or an answer.
 // The engine only: no DOM, no network, no storage, so the sites and the MCP
 // servers run the same code. The page is volta-ui.js.
