@@ -15,7 +15,7 @@ Two builds on the same machine with the pinned versions give identical files. Th
 
 - `svg/`: full colour with gradients, at real size in mm. For UV print. It has no cut line, white layer or laser margin: add them for acrylic.
 - `stl/`: one body, no colour. The face shows only through the relief heights.
-- `3mf/`: one object per colour, for multicolour printing. No gradients.
+- `3mf/`: one object per colour, for multicolour printing, with the lettering split into its own `texto_*` objects so a shop can give it different settings. No gradients.
 
 ## How a design works
 
@@ -36,6 +36,7 @@ Two builds on the same machine with the pinned versions give identical files. Th
 ## Decisions to keep
 
 - The address is part of the drawing: the road for the car, the left side for Ohmi, the lens ring for Pic, around the pin for Postos PT. Loose strips of text were tried first and looked weak and fragile. Under Ohmi there is only the cable, in white so it reads on the dark plate.
+- The lettering is its own 3MF object per colour (`texto_*`), apart from the rest of the same colour: it is printed with settings of its own.
 - The subdomain is in yellow (amber on Pic), the domain in white. The car has no subdomain.
 - The outline is a dark tone of the mascot's own colour.
 - Ohmi's cheeks are solid pink: the original translucent pink turns brown on green.

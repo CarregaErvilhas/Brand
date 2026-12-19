@@ -140,7 +140,7 @@ def elements(mid):
     return out
 
 
-# A region is (shape, colour, shine bounds or None, relief level). Regions never overlap.
+# A region is (shape, colour, shine bounds or None, relief level, is_text). Regions never overlap.
 def flatten(mid, els):
     """Paint the elements in order into opaque regions: opacity is blended, the shine becomes a gradient."""
     regs = []
@@ -148,31 +148,31 @@ def flatten(mid, els):
         if i in SKIP[mid]:
             continue
         z, new = LEVEL[mid].get(i, BODY), []
-        for r, c, s, rz in regs:
+        for r, c, s, rz, t in regs:
             hit, rest = P(r.intersection(g)), P(r.difference(g))
             if not rest.is_empty:
-                new.append((rest, c, s, rz))
+                new.append((rest, c, s, rz, t))
             if hit.is_empty:
                 continue
             if shine:
-                new.append((hit, c, g.bounds, rz))
+                new.append((hit, c, g.bounds, rz, t))
             elif op < 1:
-                new.append((hit, mix(c, col, op), s, rz))
+                new.append((hit, mix(c, col, op), s, rz, t))
         if not shine and op == 1:
-            new.append((P(g), col, None, z))
+            new.append((P(g), col, None, z, False))
         regs = new
     same = {}
-    for g, c, s, z in regs:
-        same.setdefault((c, s, z), []).append(g)
-    return [(P(unary_union(v)), c, s, z) for (c, s, z), v in same.items()]
+    for g, c, s, z, t in regs:
+        same.setdefault((c, s, z, t), []).append(g)
+    return [(P(unary_union(v)), c, s, z, t) for (c, s, z, t), v in same.items()]
 
 
-def paint(regs, g, colour, z=TOP):
-    return [(P(r.difference(g)), c, s, rz) for r, c, s, rz in regs] + [(P(g), colour, None, z)]
+def paint(regs, g, colour, z=TOP, text=False):
+    return [(P(r.difference(g)), c, s, rz, t) for r, c, s, rz, t in regs] + [(P(g), colour, None, z, text)]
 
 
 def recolour(regs, old, new, keep_shine=True):
-    return [(g, new if c == old else c, s if keep_shine or c != old else None, z) for g, c, s, z in regs]
+    return [(g, new if c == old else c, s if keep_shine or c != old else None, z, t) for g, c, s, z, t in regs]
 
 
 # ---------- lettering ----------
@@ -216,7 +216,7 @@ def path_text(line, parts, pad=0, track=.04):
 
 def write(regs, *args, **kw):
     for g, c in path_text(*args, **kw):
-        regs = paint(regs, g, c)
+        regs = paint(regs, g, c, text=True)
     return regs
 
 
@@ -271,7 +271,7 @@ def path_d(g):
 
 def svg(w, h, regs, shine):
     defs = body = ''
-    for n, (g, c, sh, _) in enumerate(regs):
+    for n, (g, c, sh, *_) in enumerate(regs):
         fill = c
         if sh:
             x0, y0, x1, y1 = sh
@@ -299,7 +299,7 @@ def mesh(solid):
 
 
 def write_3mf(path, parts, title):
-    """One object per colour under a single build item. Fixed timestamps keep the file reproducible."""
+    """One object per colour and kind (body or lettering) under a single build item. Fixed timestamps keep the file reproducible."""
     mats = ''.join(f'<base name="{n}" displaycolor="{c.upper()}FF"/>' for n, c, _ in parts)
     objs = ''
     for k, (n, _, t) in enumerate(parts):
@@ -350,25 +350,26 @@ def produce(mid):
     plate = place(plate)
 
     m = re.search(r'stop-opacity="([.\d]+)"/><stop offset="([.\d]+)"', source(mid))
-    flat = [(P(plate), dark, None, 0)]
-    for g, c, s, _ in regs:
+    flat = [(P(plate), dark, None, 0, False)]
+    for g, c, s, _, _ in regs:
         s = tuple(v * k - o for v, o in zip(s, (ox, oy, ox, oy))) if s else None
-        flat.append((P(place(mm(g)).simplify(.004)), c, s, 0))
+        flat.append((P(place(mm(g)).simplify(.004)), c, s, 0, False))
     doc = svg(w, h, flat, (float(m[1]), float(m[2])) if m else (0, .5))
     (HERE / 'svg' / f'{name}.svg').write_text(doc, encoding='utf-8')
 
     by = {}
-    for g, c, _, z in design(for_3d=True)[0]:
+    for g, c, _, z, t in design(for_3d=True)[0]:
         g = place(mm(g))
         g = P(unary_union([p for p in polys(g.buffer(-.08).buffer(.08).simplify(.004)) if p.area > .12]))  # drop slivers
         if not g.is_empty:
-            by.setdefault(c, []).append((g, z))
+            by.setdefault((c, t), []).append((g, z))
     flatz = [x for v in by.values() for x in v]
     solid = union([extrude(plate, h, BASE)] + [extrude(unary_union([g for g, z in flatz if z >= q]).buffer(.004).intersection(plate), h, q) for q in sorted({z for _, z in flatz})])
-    relief = {c: [extrude(g.intersection(plate), h, z - BASE).translate((0, 0, BASE)) for g, z in v] for c, v in by.items()}
-    # Art in the plate's own colour (Pic's face) joins the plate, so each colour stays one object.
-    parts = [('base_' + dark[1:], dark, mesh(union([extrude(plate, h, BASE)] + relief.pop(dark, []))))]
-    parts += [('cor_' + c[1:], c, mesh(union(v))) for c, v in relief.items()]
+    relief = {key: [extrude(g.intersection(plate), h, z - BASE).translate((0, 0, BASE)) for g, z in v] for key, v in by.items()}
+    # Art in the plate's own colour (Pic's face) joins the plate. The lettering is its own object per colour,
+    # so a print shop can give it different settings from the body.
+    parts = [('base_' + dark[1:], dark, mesh(union([extrude(plate, h, BASE)] + relief.pop((dark, False), []))))]
+    parts += [(f'{"texto" if t else "cor"}_{c[1:]}', c, mesh(union(v))) for (c, t), v in relief.items()]
     stl, tmf = HERE / 'stl' / f'{name}_mm.stl', HERE / '3mf' / f'{name}.3mf'
     mesh(solid).export(stl)
     write_3mf(tmf, parts, name)
@@ -378,7 +379,7 @@ def produce(mid):
     assert t.is_volume and t.body_count == 1, f'{mid}: the STL is not one watertight body'
     bodies = trimesh.load(tmf).geometry
     assert all(g.is_volume for g in bodies.values()), f'{mid}: a 3MF body is not watertight'
-    assert len(bodies) == len({c for _, c, _ in parts}), f'{mid}: the 3MF needs one object per colour'
+    assert len(bodies) == len(parts), f'{mid}: the 3MF needs one object per part'
     size = ' x '.join(f'{v:.1f}' for v in t.extents)
     return f'{name}: {size} mm, {len({c for _, c, _ in parts})} colours, watertight', doc, w
 
