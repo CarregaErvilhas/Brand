@@ -205,6 +205,7 @@ export function mount(root, {
         waiting = asked;
         const fail = () => {
           if (mine !== run) { finish(); return; }
+          start = null; here = false;
           ok.textContent = ''; wrong(place, error, t.eGeo); place.focus();
           finish();
         };
