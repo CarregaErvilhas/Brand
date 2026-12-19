@@ -402,6 +402,8 @@ export function mount(root, {
       say('');
       if (!r.stops.length) { noTrip(); say(t.allDone); return; }
       trip = { mode: asked.mode, ...r };
+      // A page anchor followed while this loaded: a reload must find the trip.
+      if (!decodeTrip(location.hash)) history.replaceState(history.state, '', `#${encodeTrip(trip.mode, trip.stops)}`);
       const old = readStore();
       // Done on this phone, for this very trip.
       const ids = new Set(asked.ids);
