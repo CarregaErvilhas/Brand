@@ -25,6 +25,8 @@ const SAME_PLACE_KM = 0.06;
 // stop: minutes to park or walk up, look and take a photo; ask: to answer.
 const MODES = {
   foot: { detour: 1.3, stop: 3, ask: 2, kmh: () => 4.5 },
+  // A bicycle or a scooter: faster than walking, slower than traffic.
+  micro: { detour: 1.35, stop: 4, ask: 2, kmh: () => 14 },
   // Short hops are town streets, long ones are mostly main roads.
   car: { detour: 1.4, stop: 6, ask: 2, kmh: (km) => (km < 3 ? 22 : km < 10 ? 35 : 60) },
 };
@@ -104,7 +106,7 @@ export function missions(sites, confirm) {
 
 const worth = (p) => (p.photo ? WORTH.photo : 0) + (p.asks.length ? WORTH.ask : 0);
 
-// { start: {lat, lon}, mode: 'foot'|'car', minutes?, km?, stops?, skip? } over
+// { start: {lat, lon}, mode: 'foot'|'micro'|'car', minutes?, km?, stops?, skip? } over
 // the places of missions(). At least one of minutes and km. The trip ends where
 // it starts. Returns { stops: [{...place, legKm, legMinutes, stopMinutes}],
 // km, minutes, travelMinutes, backKm, backMinutes }; no stops when nothing fits.
@@ -223,12 +225,13 @@ function uncross(route, measure) {
 
 const ll = (p) => `${p.lat},${p.lon}`;
 const isLocation = (id) => /^(HUB|EST)-/.test(id);
+const travel = (mode) => (mode === 'foot' ? 'walking' : mode === 'micro' ? 'bicycling' : 'driving');
 
 // Links to go to one stop. Only Google Maps takes the way of travelling.
 export function goLinks(p, mode) {
   const at = encodeURIComponent(ll(p));
   return {
-    google: `https://www.google.com/maps/dir/?api=1&destination=${at}&travelmode=${mode === 'foot' ? 'walking' : 'driving'}`,
+    google: `https://www.google.com/maps/dir/?api=1&destination=${at}&travelmode=${travel(mode)}`,
     apple: `https://maps.apple.com/?daddr=${at}&dirflg=${mode === 'foot' ? 'w' : 'd'}`,
     waze: `https://waze.com/ul?ll=${at}&navigate=yes`,
     osm: `https://www.openstreetmap.org/?mlat=${p.lat}&mlon=${p.lon}#map=18/${p.lat}/${p.lon}`,
@@ -244,7 +247,7 @@ export function routeLinks(start, stops, mode, waypoints = 9) {
   const out = [];
   for (let i = 0; i < points.length; i += waypoints + 1) {
     const part = points.slice(i, i + waypoints + 1);
-    const q = new URLSearchParams({ api: '1', destination: ll(part.at(-1)), travelmode: mode === 'foot' ? 'walking' : 'driving' });
+    const q = new URLSearchParams({ api: '1', destination: ll(part.at(-1)), travelmode: travel(mode) });
     if (i) q.set('origin', ll(points[i - 1]));
     if (part.length > 1) q.set('waypoints', part.slice(0, -1).map(ll).join('|'));
     out.push(`https://www.google.com/maps/dir/?${q}`);
@@ -270,7 +273,7 @@ export function sendLinks(p, lang) {
 const ID = /^[A-Za-z0-9_-]{3,64}$/;
 export const encodeTrip = (mode, stops) => `v1=${mode};${stops.map((s) => s.id).join(',')}`;
 export function decodeTrip(hash) {
-  const [, mode, ids] = /^#?v1=(foot|car);([\w,-]+)$/.exec(hash || '') || [];
+  const [, mode, ids] = /^#?v1=(foot|micro|car);([\w,-]+)$/.exec(hash || '') || [];
   const list = [...new Set((ids || '').split(','))].filter((id) => ID.test(id)).slice(0, LIMITS.stops);
   return list.length ? { mode, ids: list } : null;
 }
