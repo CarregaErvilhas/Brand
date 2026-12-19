@@ -21,8 +21,8 @@ const T = {
   pt: {
     start: 'De onde sais?', here: 'Usar a minha localiza\u00e7\u00e3o', locating: '\u00c0 procura da tua localiza\u00e7\u00e3o\u2026', hereOk: 'Sais de onde est\u00e1s.',
     or: 'Ou escreve coordenadas, ou cola uma liga\u00e7\u00e3o do Google Maps', orPlace: 'Ou escreve uma terra, uma morada ou coordenadas',
-    private: 'O ponto de partida fica no teu telem\u00f3vel: n\u00e3o o guardamos nem vai na liga\u00e7\u00e3o que partilhares.',
-    privateGeo: 'A tua localiza\u00e7\u00e3o fica no teu telem\u00f3vel. Se escreveres uma terra ou morada, \u00e9 o OpenStreetMap que a procura.',
+    private: 'O ponto de partida fica no teu telem\u00f3vel: n\u00e3o o guardamos nem vai na liga\u00e7\u00e3o que partilhares. S\u00f3 o Google Maps o recebe, se abrires l\u00e1 a volta toda.',
+    privateGeo: 'A tua localiza\u00e7\u00e3o fica no teu telem\u00f3vel. S\u00f3 o Google Maps a recebe, se abrires l\u00e1 a volta toda. Se escreveres uma terra ou morada, \u00e9 o OpenStreetMap que a procura.',
     how: 'Como vais?', foot: 'A p\u00e9', car: 'De carro', time: 'Quanto tempo tens?', km: 'M\u00e1ximo de quil\u00f3metros',
     go: 'Planear {t} {how}', goFoot: 'a p\u00e9', goCar: 'de carro', limit: 'Limitar os quil\u00f3metros', planning: 'A planear\u2026',
     eStart: 'Diz de onde sais: usa a tua localiza\u00e7\u00e3o ou escreve um s\u00edtio.', eFound: 'N\u00e3o encontr\u00e1mos esse s\u00edtio. Tenta outro nome, ou coordenadas.',
@@ -43,8 +43,8 @@ const T = {
   en: {
     start: 'Where do you start?', here: 'Use my location', locating: 'Looking for your location\u2026', hereOk: 'You start from where you are.',
     or: 'Or type coordinates, or paste a Google Maps link', orPlace: 'Or type a town, an address or coordinates',
-    private: 'Your starting point stays on your phone: we do not store it and it is not in the link you share.',
-    privateGeo: 'Your location stays on your phone. If you type a town or address, OpenStreetMap looks it up.',
+    private: 'Your starting point stays on your phone: we do not store it and it is not in the link you share. Only Google Maps gets it, if you open the whole trip there.',
+    privateGeo: 'Your location stays on your phone. Only Google Maps gets it, if you open the whole trip there. If you type a town or address, OpenStreetMap looks it up.',
     how: 'How are you going?', foot: 'On foot', car: 'By car', time: 'How long have you got?', km: 'Maximum kilometres',
     go: 'Plan {t} {how}', goFoot: 'on foot', goCar: 'by car', limit: 'Limit the kilometres', planning: 'Planning\u2026',
     eStart: 'Say where you start: use your location or type a place.', eFound: 'We could not find that place. Try another name, or coordinates.',
@@ -80,7 +80,7 @@ export function readPoint(text) {
   const m = link
     ? new RegExp(`!3d${n}!4d${n}`).exec(decoded) || new RegExp(`[@=/]${n},\\s*\\+?${n}`).exec(decoded)
       // Whole degrees only where they can't be anything else.
-      || /(?:@|[?&](?:q|query|ll)=)([+-]?\d{1,3}),\s*\+?(-?\d{1,3})(?=$|[&,#])/.exec(decoded)
+      || /(?:@|[?&](?:q|query|ll|origin|destination|saddr|daddr)=)([+-]?\d{1,3}(?:\.\d+)?),\s*\+?(-?\d{1,3}(?:\.\d+)?)(?=$|[&,#])/.exec(decoded)
     : /^([+-]?\d{1,3}(?:\.\d+)?)\s*[,; ]\s*([+-]?\d{1,3}(?:\.\d+)?)$/.exec(s) || /^([+-]?\d{1,3},\d+)\s*[; ]\s*([+-]?\d{1,3},\d+)$/.exec(s);
   if (!m) return null;
   const [lat, lon] = [m[1], m[2]].map((x) => Number(x.replace(',', '.')));
@@ -94,7 +94,7 @@ async function download(sitesUrl, confirmUrl) {
     return res.json();
   };
   // Without the questions there is still a trip for photos.
-  const [sites, confirm] = await Promise.all([get(sitesUrl), get(confirmUrl).catch(() => null)]);
+  const [sites, confirm] = await Promise.all([get(sitesUrl), get(confirmUrl).then((c) => (Array.isArray(c?.rows) ? c : null)).catch(() => null)]);
   return { sites, confirm };
 }
 
@@ -117,6 +117,7 @@ export function mount(root, {
   let trip = null;        // { mode, stops, gone, km, minutes }
   let marks = {};         // stop id -> 'done' | 'skipped'
   let data = null;
+  let partial = false;    // the questions didn't load the last time
   let run = 0;            // the newest search or location request wins
   const form = { mode: 'foot', minutes: 60, km: '', text: '' };
 
@@ -145,8 +146,14 @@ export function mount(root, {
   };
   const out = (href, text, cls, label) => el('a', { class: `volta-btn${cls || ''}`, href, target: '_blank', rel: 'noopener', 'aria-label': label }, text);
   const places = async () => {
-    if (!data) { const d = await load(); data = missions(d.sites, d.confirm); }
-    return data;
+    if (data) return data;
+    const d = await load();
+    const all = missions(d.sites, d.confirm);
+    // Without the questions it does for a new trip of photos, but is not kept:
+    // the next one asks again.
+    partial = !d.confirm;
+    if (!partial) data = all;
+    return all;
   };
 
   const status = el('p', { class: 'volta-status', role: 'status' });
@@ -198,6 +205,8 @@ export function mount(root, {
         if (max !== null && !(max >= 1 && max <= 300)) { wrong(km, kmError, t.eKm); km.focus(); return; }
         submit.disabled = true; submit.textContent = t.planning;
         const mine = ++run;
+        // The form stays editable while this loads: plan what was asked for.
+        const { mode, minutes } = form;
         const stop = (text, field) => {
           if (field) { wrong(field, error, text); field.focus(); } else say(text);
         };
@@ -212,9 +221,9 @@ export function mount(root, {
           if (!start) { stop(form.text.trim() ? t.eFound : t.eStart, place); return; }
           const all = await places();
           if (mine !== run) return;
-          const p = plan(all, { start, mode: form.mode, minutes: form.minutes, km: max });
+          const p = plan(all, { start, mode, minutes, km: max });
           if (!p.stops.length) { stop(t.none); return; }
-          trip = { mode: form.mode, gone: 0, ...p };
+          trip = { mode, gone: 0, ...p };
           marks = {};
           keep();
           history.replaceState(null, '', `#${encodeTrip(trip.mode, trip.stops)}`);
@@ -280,7 +289,8 @@ export function mount(root, {
       ].filter(Boolean));
       map.replaceChildren(...[sketch()].filter(Boolean));
       const left = trip.stops.filter((s) => !marks[s.id]);
-      const links = routeLinks(start, left.length ? left : trip.stops, trip.mode);
+      // All done: the way back, or the whole trip when the start isn't known.
+      const links = routeLinks(start, left.length || start ? left : trip.stops, trip.mode);
       whole.replaceChildren(...links.map((href, i) => out(href, links.length === 1 ? t.whole : fill(t.wholeN, { i: i + 1, n: links.length }))));
     }
     const mark = (s, i, value) => {
@@ -399,6 +409,8 @@ export function mount(root, {
     try {
       const r = resume(await places(), asked);
       if (mine !== run) return;
+      // A stop missing because the questions didn't load is not a stop done.
+      if (partial && r.gone) throw new Error('no questions');
       say('');
       if (!r.stops.length) { noTrip(); say(t.allDone); return; }
       trip = { mode: asked.mode, ...r };
@@ -408,7 +420,10 @@ export function mount(root, {
       // Done on this phone, for this very trip.
       const ids = new Set(asked.ids);
       const same = decodeTrip(`#${old.hash}`);
-      marks = same && same.ids.some((id) => ids.has(id))
+      // One may have lost stops that need nothing any more; another trip that
+      // only shares a stop keeps its own marks.
+      marks = same && same.mode === asked.mode
+        && (same.ids.every((id) => ids.has(id)) || asked.ids.every((id) => same.ids.includes(id)))
         ? Object.fromEntries(Object.entries(old.marks || {}).filter(([id, v]) => ids.has(id) && (v === 'done' || v === 'skipped'))) : {};
       drawTrip(false);
     } catch {
@@ -430,7 +445,10 @@ export function mount(root, {
       if (!T[next] || next === code) return;
       code = next; t = T[next];
       say('');
-      if (trip) drawTrip(false); else drawForm();
+      if (trip) drawTrip(false);
+      else if (decodeTrip(location.hash)) open();
+      // What the old form was waiting for has nowhere to answer now.
+      else { run++; drawForm(); }
     },
   };
 }
