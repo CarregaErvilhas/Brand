@@ -24,7 +24,7 @@ const T = {
     private: 'O ponto de partida fica no teu telem\u00f3vel: n\u00e3o o guardamos nem vai na liga\u00e7\u00e3o que partilhares. S\u00f3 o Google Maps o recebe, se abrires l\u00e1 a volta toda.',
     privateGeo: 'A tua localiza\u00e7\u00e3o fica no teu telem\u00f3vel. S\u00f3 o Google Maps a recebe, se abrires l\u00e1 a volta toda. Se escreveres uma terra ou morada, \u00e9 o OpenStreetMap que a procura.',
     how: 'Como vais?', foot: 'A p\u00e9', car: 'De carro', time: 'Quanto tempo tens?', km: 'M\u00e1ximo de quil\u00f3metros',
-    go: 'Planear {t} {how}', goFoot: 'a p\u00e9', goCar: 'de carro', limit: 'Limitar os quil\u00f3metros', planning: 'A planear\u2026',
+    go: 'Jogar', goFoot: 'a p\u00e9', goCar: 'de carro', limit: 'Limitar os quil\u00f3metros', planning: 'A preparar\u2026',
     eStart: 'Diz de onde sais: usa a tua localiza\u00e7\u00e3o ou escreve um s\u00edtio.', eFound: 'N\u00e3o encontr\u00e1mos esse s\u00edtio. Tenta outro nome, ou coordenadas.',
     ePoint: 'Aqui s\u00f3 d\u00e1 com coordenadas, como 41.157, -8.579, ou com uma liga\u00e7\u00e3o do Google Maps que as tenha.',
     eGeo: 'N\u00e3o conseguimos saber onde est\u00e1s. Escreve o s\u00edtio em vez disso.', eKm: 'Escreve um n\u00famero entre 1 e 300.',
@@ -34,7 +34,7 @@ const T = {
     approx: 'Dist\u00e2ncias e tempos aproximados.', safe: 'De carro, estaciona antes de pegares no telem\u00f3vel.',
     progress: '{n} de {m} feitas', allDone: 'Volta completa. Obrigado!', gone1: 'Uma das paragens j\u00e1 n\u00e3o precisa de nada.', goneN: '{n} das paragens j\u00e1 n\u00e3o precisam de nada.',
     whole: 'Abrir tudo no Google Maps', wholeN: 'Google Maps, parte {i} de {n}', back: 'Voltar \u00e0 partida no Google Maps', wholeNote: 'Se abrir no browser em vez da app, o Google Maps s\u00f3 mostra tr\u00eas paragens.',
-    share: 'Partilhar', copied: 'Liga\u00e7\u00e3o copiada.', copyFail: 'Copia a liga\u00e7\u00e3o da barra de endere\u00e7o.', again: 'Planear outra',
+    share: 'Partilhar', shareTitle: 'Ca\u00e7a aos Postos #ca\u00e7aaospostos', copied: 'Liga\u00e7\u00e3o copiada.', copyFail: 'Copia a liga\u00e7\u00e3o da barra de endere\u00e7o.', again: 'Novo jogo',
     map: 'Esquema da volta: a lista abaixo tem as mesmas paragens.', startMark: 'Partida', openWith: 'Abrir o caminho com',
     next: 'A seguir', done: 'Feita', skipped: 'Saltada', photo: 'Falta uma foto', ask: 'Falta uma resposta', both: 'Faltam uma foto e uma resposta', end: 'De volta \u00e0 partida', maybe: 'Pode n\u00e3o haver aqui nenhum posto.',
     leg: '{km} km, {t}', noName: 'Posto {id}', says: 'O que falta saber', by: 'Nota de', on: 'no mapa Ca\u00e7a aos Postos', osmNote: 'Nota no OpenStreetMap',
@@ -47,7 +47,7 @@ const T = {
     private: 'Your starting point stays on your phone: we do not store it and it is not in the link you share. Only Google Maps gets it, if you open the whole trip there.',
     privateGeo: 'Your location stays on your phone. Only Google Maps gets it, if you open the whole trip there. If you type a town or address, OpenStreetMap looks it up.',
     how: 'How are you going?', foot: 'On foot', car: 'By car', time: 'How long have you got?', km: 'Maximum kilometres',
-    go: 'Plan {t} {how}', goFoot: 'on foot', goCar: 'by car', limit: 'Limit the kilometres', planning: 'Planning\u2026',
+    go: 'Play', goFoot: 'on foot', goCar: 'by car', limit: 'Limit the kilometres', planning: 'Preparing\u2026',
     eStart: 'Say where you start: use your location or type a place.', eFound: 'We could not find that place. Try another name, or coordinates.',
     ePoint: 'This only takes coordinates, such as 41.157, -8.579, or a Google Maps link that has them.',
     eGeo: 'We could not tell where you are. Type the place instead.', eKm: 'Type a number between 1 and 300.',
@@ -57,7 +57,7 @@ const T = {
     approx: 'Distances and times are approximate.', safe: 'If you drive, park before you pick up your phone.',
     progress: '{n} of {m} done', allDone: 'Trip complete. Thank you!', gone1: 'One of the stops no longer needs anything.', goneN: '{n} of the stops no longer need anything.',
     whole: 'Open it all in Google Maps', wholeN: 'Google Maps, part {i} of {n}', back: 'Back to the start in Google Maps', wholeNote: 'If it opens in the browser rather than the app, Google Maps only shows three stops.',
-    share: 'Share', copied: 'Link copied.', copyFail: 'Copy the link from the address bar.', again: 'Plan another',
+    share: 'Share', shareTitle: 'Ca\u00e7a aos Postos #ca\u00e7aaospostos', copied: 'Link copied.', copyFail: 'Copy the link from the address bar.', again: 'New game',
     map: 'Sketch of the trip: the list below has the same stops.', startMark: 'Start', openWith: 'Open directions with',
     next: 'Next', done: 'Done', skipped: 'Skipped', photo: 'Needs a photo', ask: 'Needs an answer', both: 'Needs a photo and an answer', end: 'Back to the start', maybe: 'There may be no charger here.',
     leg: '{km} km, {t}', noName: 'Station {id}', says: 'What we need to know', by: 'Note by', on: 'on the Ca\u00e7a aos Postos map', osmNote: 'Note on OpenStreetMap',
@@ -379,7 +379,7 @@ export function mount(root, {
   async function share() {
     const url = location.origin + location.pathname + `#${encodeTrip(trip.mode, trip.stops)}`;
     if (navigator.share) {
-      try { await navigator.share({ title: t.title, url }); return; } catch (e) { if (e.name === 'AbortError') return; }
+      try { await navigator.share({ title: t.shareTitle, url }); return; } catch (e) { if (e.name === 'AbortError') return; }
     }
     try { await navigator.clipboard.writeText(url); say(t.copied); } catch { say(t.copyFail); }
   }
