@@ -5,10 +5,11 @@
   check.py --write-sums          rewrite SHA256SUMS after changing a file
   check.py --against DIR [PART]  compare a site's served copy with this kit
 
-PART is any of grupo, install, fonts, vizinho, license (default: all five). DIR
+PART is any of grupo, install, fonts, vizinho, license, volta (default: all six). DIR
 is the folder a site serves these files from, laid out like the kit:
 DIR/grupo/*.svg, DIR/install.js, DIR/fonts/, DIR/vizinho.js, DIR/vizinho.css,
-DIR/license-bar.js, DIR/license-bar.css, DIR/group.json.
+DIR/license-bar.js, DIR/license-bar.css, DIR/group.json, DIR/volta.js,
+DIR/volta-ui.js, DIR/volta.css.
 Every site of the group already uses that layout.
 
 Stdlib only, so any consumer's CI can run it from the submodule.
@@ -51,6 +52,7 @@ PARTS = {
     "fonts": lambda: ["fonts/nunito-latin.woff2", "fonts/OFL-Nunito.txt"],
     "vizinho": lambda: ["vizinho.js", "vizinho.css", "group.json"],
     "license": lambda: ["license-bar.js", "license-bar.css", "group.json"],
+    "volta": lambda: ["volta.js", "volta-ui.js", "volta.css"],
 }
 BANNED_JS_SINKS = re.compile(
     r"\b(innerHTML|outerHTML|insertAdjacentHTML|document\.write|eval)\b|\bnew\s+Function\b|\bFunction\s*\("
@@ -250,6 +252,21 @@ def check_files():
         err("license-bar.css: missing")
     elif not lcss.read_bytes().isascii():
         err("license-bar.css: non-ASCII bytes")
+    for f in PARTS["volta"]():
+        if not (ROOT / f).is_file():
+            err(f"{f}: missing")
+            continue
+        raw = (ROOT / f).read_bytes()
+        if not raw.isascii():
+            err(f"{f}: non-ASCII bytes")
+        elif f.endswith(".js"):
+            src = raw.decode("ascii")
+            m_sink = BANNED_JS_SINKS.search(src)
+            if m_sink:
+                err(f"{f}: disallowed DOM/eval sink {m_sink.group(0)!r}")
+            m_style = INLINE_STYLE_WRITE.search(src)
+            if m_style:
+                err(f"{f}: inline style write {m_style.group(0)!r} breaks strict style-src 'self' CSP")
 
 
 def read_sums():

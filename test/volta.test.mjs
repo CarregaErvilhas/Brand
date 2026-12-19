@@ -1,0 +1,148 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readPoint } from '../volta-ui.js';
+import { LEAD_CREDIT, LIMITS, decodeTrip, encodeTrip, goLinks, kmBetween, missions, plan, resume, routeLinks, sendLinks, tripAnswer } from '../volta.js';
+
+const START = { lat: 41.157, lon: -8.579 };
+// Around the start: dy and dx in thousandths of a degree (about 111 and 84 m).
+const at = (dy, dx) => [START.lat + dy / 1000, START.lon + dx / 1000];
+const site = (id, dy, dx, photo = 0, ...rest) => [id, ...at(dy, dx), 1, photo, id, ...rest];
+const row = (oop, dy, dx, over = {}) => ({ id: oop, oop, lat: at(dy, dx)[0], lon: at(dy, dx)[1], raw: ['Aceita cartao?'], tasks: ['card'], el: 'node/1', ...over });
+const places = (...sites) => missions({ sites }, { rows: [] });
+
+test('missions: places without a photo, and questions on the place they are about', () => {
+  const list = missions(
+    { sites: [site('HUB-w1', 0, 0), site('EDP-PRT-00001', 10, 0, 1), site('OSM-n2', 20, 0, 0, 'unconfirmed')] },
+    { rows: [
+      row('EDP-PRT-00009', 0.3, 0), // another id, about 33 m from HUB-w1
+      row('OSM-n2', 20, 0),
+      row('EDP-PRT-00001', 10, 0), // has a photo, still has a question
+      row('CNF-1', 30, 0, { lead: { found: 'empty' } }),
+      row('CNF-2', 40, 0, { lead: { found: null, place: 'Hotel' }, el: undefined }),
+      row(null, 50, 0),
+      row('EDP-PRT-00003', 60, 0, { raw: [] }),
+    ] },
+  );
+  assert.deepEqual(list.map((p) => [p.id, p.photo, p.maybe, p.asks.map((a) => a.id)]), [
+    ['HUB-w1', true, false, ['EDP-PRT-00009']],
+    ['OSM-n2', true, true, ['OSM-n2']],
+    ['EDP-PRT-00001', false, false, ['EDP-PRT-00001']],
+    ['CNF-2', false, true, ['CNF-2']],
+  ]);
+  assert.equal(list[3].name, 'Hotel');
+  assert.equal(list[3].asks[0].lead, true);
+  assert.deepEqual(missions(null, null), []);
+});
+
+test('plan: stays inside the time and the distance, both ways counted', () => {
+  const all = places(...Array.from({ length: 80 }, (_, i) => site(`EDP-PRT-${i}`, (i % 9) * 3 - 12, Math.floor(i / 9) * 4 - 16)));
+  for (const mode of ['foot', 'car']) {
+    for (const limit of [{ minutes: 30 }, { minutes: 90 }, { km: 3 }, { minutes: 120, km: 2 }]) {
+      const t = plan(all, { start: START, mode, ...limit });
+      assert.ok(t.stops.length > 0, JSON.stringify({ mode, limit }));
+      assert.ok(t.stops.length <= LIMITS.stops);
+      assert.ok(t.minutes <= (limit.minutes ?? Infinity) && t.km <= (limit.km ?? Infinity));
+      const km = t.stops.reduce((n, s) => n + s.legKm, t.backKm);
+      const min = t.stops.reduce((n, s) => n + s.legMinutes + s.stopMinutes, t.backMinutes);
+      assert.ok(Math.abs(km - t.km) < 1e-6 && Math.abs(min - t.minutes) < 1e-6);
+      assert.equal(new Set(t.stops.map((s) => s.id)).size, t.stops.length);
+    }
+  }
+});
+
+test('plan: the same input gives the same trip, whatever the order of the places', () => {
+  const all = places(...Array.from({ length: 40 }, (_, i) => site(`EDP-PRT-${i}`, (i * 7) % 23 - 11, (i * 5) % 19 - 9)));
+  const ids = (list) => plan(list, { start: START, mode: 'foot', minutes: 90 }).stops.map((s) => s.id);
+  assert.deepEqual(ids(all), ids([...all].reverse()));
+});
+
+test('plan: a question on the way is taken before a plain photo as far', () => {
+  const list = missions({ sites: [site('EDP-PRT-00001', 5, 0), site('EDP-PRT-00002', -5, 0)] }, { rows: [row('EDP-PRT-00002', -5, 0)] });
+  assert.equal(plan(list, { start: START, mode: 'foot', minutes: 60, stops: 1 }).stops[0].id, 'EDP-PRT-00002');
+});
+
+test('plan: skipped places stay out; nothing near gives an empty trip', () => {
+  const list = places(site('EDP-PRT-00001', 2, 0), site('EDP-PRT-00002', 900, 0));
+  assert.deepEqual(plan(list, { start: START, mode: 'foot', minutes: 60 }).stops.map((s) => s.id), ['EDP-PRT-00001']);
+  const none = plan(list, { start: START, mode: 'foot', minutes: 60, skip: ['EDP-PRT-00001'] });
+  assert.deepEqual([none.stops, none.km, none.minutes, none.backKm], [[], 0, 0, 0]);
+});
+
+test('plan: refuses what it cannot plan', () => {
+  for (const bad of [
+    { start: START, mode: 'boat', minutes: 60 }, { start: START, mode: 'constructor', minutes: 60 },
+    { start: { lat: NaN, lon: 0 }, mode: 'car', minutes: 60 },
+    { start: START, mode: 'car' }, { start: START, mode: 'car', minutes: 5 }, { start: START, mode: 'car', km: 9999 },
+    { start: START, mode: 'car', minutes: NaN },
+  ]) assert.throws(() => plan([], bad), RangeError);
+});
+
+test('routeLinks: splits at the limit, each part leaving from where the last ended', () => {
+  const stops = Array.from({ length: 12 }, (_, i) => ({ lat: 41 + i / 100, lon: -8 }));
+  const parts = (n) => routeLinks(START, stops, 'car', n).map((u) => new URL(u).searchParams);
+  const nine = parts(9);
+  assert.equal(nine.length, 2);
+  assert.equal(nine[0].get('origin'), null);
+  assert.equal(nine[0].get('waypoints').split('|').length, 9);
+  assert.equal(nine[1].get('origin'), nine[0].get('destination'));
+  assert.equal(nine[1].get('destination'), '41.157,-8.579');
+  assert.ok(parts(3).every((q) => (q.get('waypoints') || '').split('|').length <= 3));
+  assert.equal(routeLinks(START, stops.slice(0, 1), 'foot')[0].includes('travelmode=walking'), true);
+});
+
+test('links: a location and a station go to their own pages, answers to the question', () => {
+  const hub = sendLinks({ id: 'HUB-w1', asks: [{ id: 'EDP-PRT-00009' }] }, 'pt');
+  assert.equal(hub.photo, 'https://olhaoposto.ocarroeletrico.com/enviar?local=HUB-w1');
+  assert.equal(hub.page, 'https://olhaoposto.ocarroeletrico.com/locais/HUB-w1');
+  assert.deepEqual(hub.answers, ['https://olhaoposto.ocarroeletrico.com/postos/EDP-PRT-00009#comentarios']);
+  const station = sendLinks({ id: 'EDP-PRT-00009', asks: [] }, 'en');
+  assert.equal(station.photo, 'https://olhaoposto.ocarroeletrico.com/en/upload?posto=EDP-PRT-00009');
+  assert.ok(goLinks(START, 'foot').google.endsWith('destination=41.157%2C-8.579&travelmode=walking'));
+});
+
+test('the share link carries the stops and not the start', () => {
+  const hash = encodeTrip('foot', [{ id: 'HUB-w1' }, { id: 'OSM-n2' }]);
+  assert.equal(hash, 'v1=foot;HUB-w1,OSM-n2');
+  assert.deepEqual(decodeTrip('#' + hash), { mode: 'foot', ids: ['HUB-w1', 'OSM-n2'] });
+  for (const bad of ['', null, '#v1=boat;HUB-w1', '#v1=car;', '#v1=car;<script>', '#x']) assert.equal(decodeTrip(bad), null);
+});
+
+test('kmBetween: Porto to Lisbon', () => {
+  assert.ok(Math.abs(kmBetween({ lat: 41.1496, lon: -8.611 }, { lat: 38.7223, lon: -9.1393 }) - 274) < 2);
+});
+
+test('resume: the stops still open, in order, without a start', () => {
+  const list = places(site('EDP-PRT-00001', 2, 0), site('EDP-PRT-00002', 5, 0));
+  const t = resume(list, { ids: ['EDP-PRT-00002', 'EDP-PRT-00777', 'EDP-PRT-00001'], mode: 'foot' });
+  assert.deepEqual(t.stops.map((s) => s.id), ['EDP-PRT-00002', 'EDP-PRT-00001']);
+  assert.equal(t.gone, 1);
+  assert.equal(t.stops[0].legKm, null);
+  assert.ok(t.stops[1].legKm > 0.3);
+  assert.equal(new URL(routeLinks(null, t.stops, 'foot')[0]).searchParams.get('destination'), `${list[0].lat},${list[0].lon}`);
+});
+
+test('readPoint: decimals, decimal commas and Google Maps links, never a name', () => {
+  const p = { lat: 41.157, lon: -8.579 };
+  for (const s of ['41.157, -8.579', '41.157 -8.579', '41,157 -8,579', '41,157; -8,579',
+    'https://www.google.com/maps/@41.157,-8.579,17z', 'https://www.google.com/maps?q=41.157,-8.579',
+    'https://www.google.com/maps/dir/?api=1&destination=41.157%2C-8.579',
+    'https://www.google.com/maps/place/X/@40.1,-8.1,17z/data=!3d41.157!4d-8.579']) assert.deepEqual(readPoint(s), p, s);
+  for (const s of ['https://www.google.com/maps/?q=40,-8', 'https://www.google.com/maps/@40,-8,12z', '40, -8', goLinks({ lat: 40, lon: -8 }, 'foot').google]) assert.deepEqual(readPoint(s), { lat: 40, lon: -8 }, s);
+  assert.deepEqual(readPoint(goLinks({ lat: 40, lon: -8.5 }, 'car').google), { lat: 40, lon: -8.5 });
+  for (const s of ['https://example.com/?size=40,8', 'https://example.com/?size=40,8.5', '', 'Porto', '41.157', '91.5, 8.1', 'https://maps.app.goo.gl/abc', 'https://x/%']) assert.equal(readPoint(s), null, s);
+});
+
+test('tripAnswer: what each stop needs, where to send it, and the credit of a lead', () => {
+  const list = missions({ sites: [site('EDP-PRT-00001', 2, 0)] }, { rows: [row('CNF-1', 4, 0, { lead: { place: 'Hotel' } })] });
+  const opts = { start: START, mode: 'foot' };
+  const a = tripAnswer(plan(list, { ...opts, minutes: 60 }), { ...opts, lang: 'en', page: 'https://x/trip' });
+  const [photo, lead] = [a.stops.find((s) => s.id === 'EDP-PRT-00001'), a.stops.find((s) => s.id === 'CNF-1')];
+  assert.deepEqual(photo.needs, ['photo']);
+  assert.ok(photo.send_photo.endsWith('/en/upload?posto=EDP-PRT-00001') && !photo.questions);
+  assert.deepEqual(lead.needs, ['answer']);
+  assert.equal(lead.may_have_no_charger, true);
+  assert.equal(lead.questions[0].credit.name, LEAD_CREDIT.name);
+  assert.deepEqual(decodeTrip(new URL(a.trip_page).hash).ids, a.stops.map((s) => s.id));
+  const none = tripAnswer(plan([], { ...opts, minutes: 60 }), { ...opts, page: 'https://x/trip' });
+  assert.deepEqual([none.stops, none.trip_page, none.google_maps], [[], undefined, undefined]);
+});
