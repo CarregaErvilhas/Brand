@@ -6,8 +6,9 @@
 //   volta.setLang('en');
 //
 // Options: lang ('pt' or 'en'); geocode, an async (text, lang) => {lat, lon,
-// name} or null for sites that can look a place up; confirmUrl, for the site
-// that has that file itself; load, to bring both from elsewhere (tests).
+// name} or null for sites that can look a place up; sitesUrl and
+// confirmUrl, for the site that has that file itself; load, to bring both from
+// elsewhere (tests).
 //
 // The start stays in memory: it is never stored, sent or put in the link. The
 // stops are in the address (#v1=...), what is done in localStorage. Strict
@@ -84,14 +85,14 @@ export function readPoint(text) {
   return Math.abs(lat) <= 90 && Math.abs(lon) <= 180 ? { lat, lon } : null;
 }
 
-async function download(confirmUrl) {
+async function download(sitesUrl, confirmUrl) {
   const get = async (url) => {
     const res = await fetch(url, { credentials: 'omit', signal: AbortSignal.timeout(20000) });
     if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
     return res.json();
   };
   // Without the questions there is still a trip for photos.
-  const [sites, confirm] = await Promise.all([get(SITES_URL), get(confirmUrl).catch(() => null)]);
+  const [sites, confirm] = await Promise.all([get(sitesUrl), get(confirmUrl).catch(() => null)]);
   return { sites, confirm };
 }
 
@@ -103,7 +104,7 @@ function writeStore(value) {
 }
 
 export function mount(root, {
-  lang = 'pt', geocode = null, confirmUrl = CONFIRM_URL, load = () => download(confirmUrl),
+  lang = 'pt', geocode = null, sitesUrl = SITES_URL, confirmUrl = CONFIRM_URL, load = () => download(sitesUrl, confirmUrl),
 } = {}) {
   let t = T[lang] || T.pt;
   let code = T[lang] ? lang : 'pt';
