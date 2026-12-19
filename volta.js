@@ -90,6 +90,8 @@ const worth = (p) => (p.photo ? WORTH.photo : 0) + (p.asks.length ? WORTH.ask : 
 // the places of missions(). At least one of minutes and km. The trip ends where
 // it starts. Returns { stops: [{...place, legKm, legMinutes, stopMinutes}],
 // km, minutes, travelMinutes, backKm, backMinutes }; no stops when nothing fits.
+/** @param {any[]} places
+ * @param {{ start: { lat: number, lon: number }, mode: string, minutes?: number, km?: number, stops?: number, skip?: string[] }} o */
 export function plan(places, { start, mode, minutes, km, stops = LIMITS.stops, skip = [] }) {
   const m = Object.hasOwn(MODES, mode) ? MODES[mode] : null;
   if (!m) throw new RangeError('mode');
