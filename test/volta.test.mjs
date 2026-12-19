@@ -50,6 +50,11 @@ test('missions: a question stays on its stop when the photo arrives', () => {
   assert.equal(resume(missions({ sites: [site('HUB-w1', 0, 0, 1)] }, { rows: [] }), trip).gone, 1);
 });
 
+test('missions: a question on a station with a photo is not moved to a place next to it', () => {
+  const list = missions({ sites: [site('CNF-1', 0.1, 0, 0, 'unconfirmed'), site('EDP-PRT-00001', 0, 0, 1)] }, { rows: [row('EDP-PRT-00001', 0, 0)] });
+  assert.deepEqual(list.map((p) => [p.id, p.asks.map((a) => a.id)]), [['CNF-1', []], ['EDP-PRT-00001', ['EDP-PRT-00001']]]);
+});
+
 test('missions: bad rows are left out; a file with none that can be read is refused', () => {
   const bad = [null, 'x', {}, [null, 41, -8], ['EDP-PRT-00002', '41', null]];
   const list = missions({ sites: [...bad, site('EDP-PRT-00001', 0, 0)] }, { rows: [null, 'x', {}, row('CNF-1', 9, 0, { raw: 'x' }), row('CNF-2', 5, 0)] });

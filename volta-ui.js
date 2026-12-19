@@ -26,13 +26,14 @@ const T = {
     how: 'Como vais?', foot: 'A p\u00e9', car: 'De carro', time: 'Quanto tempo tens?', km: 'M\u00e1ximo de quil\u00f3metros',
     go: 'Planear {t} {how}', goFoot: 'a p\u00e9', goCar: 'de carro', limit: 'Limitar os quil\u00f3metros', planning: 'A planear\u2026',
     eStart: 'Diz de onde sais: usa a tua localiza\u00e7\u00e3o ou escreve um s\u00edtio.', eFound: 'N\u00e3o encontr\u00e1mos esse s\u00edtio. Tenta outro nome, ou coordenadas.',
+    ePoint: 'Aqui s\u00f3 d\u00e1 com coordenadas, como 41.157, -8.579, ou com uma liga\u00e7\u00e3o do Google Maps que as tenha.',
     eGeo: 'N\u00e3o conseguimos saber onde est\u00e1s. Escreve o s\u00edtio em vez disso.', eKm: 'Escreve um n\u00famero entre 1 e 300.',
     eLoad: 'N\u00e3o conseguimos carregar os postos. Tenta outra vez daqui a pouco.',
     none: 'N\u00e3o h\u00e1 nada por fotografar ou confirmar que caiba nesse tempo. Tenta mais tempo, ou outro ponto de partida.',
     title: 'A tua volta', stops1: '1 paragem', stopsN: '{n} paragens', sum: '{s}, cerca de {km} km e {t}, com a volta ao ponto de partida.',
     approx: 'Dist\u00e2ncias e tempos aproximados.', safe: 'De carro, estaciona antes de pegares no telem\u00f3vel.',
     progress: '{n} de {m} feitas', allDone: 'Volta completa. Obrigado!', gone1: 'Uma das paragens j\u00e1 n\u00e3o precisa de nada.', goneN: '{n} das paragens j\u00e1 n\u00e3o precisam de nada.',
-    whole: 'Abrir tudo no Google Maps', wholeN: 'Google Maps, parte {i} de {n}', wholeNote: 'Se abrir no browser em vez da app, o Google Maps s\u00f3 mostra tr\u00eas paragens.',
+    whole: 'Abrir tudo no Google Maps', wholeN: 'Google Maps, parte {i} de {n}', back: 'Voltar \u00e0 partida no Google Maps', wholeNote: 'Se abrir no browser em vez da app, o Google Maps s\u00f3 mostra tr\u00eas paragens.',
     share: 'Partilhar', copied: 'Liga\u00e7\u00e3o copiada.', copyFail: 'Copia a liga\u00e7\u00e3o da barra de endere\u00e7o.', again: 'Planear outra',
     map: 'Esquema da volta: a lista abaixo tem as mesmas paragens.', startMark: 'Partida', openWith: 'Abrir o caminho com',
     next: 'A seguir', done: 'Feita', skipped: 'Saltada', photo: 'Falta uma foto', ask: 'Falta uma resposta', both: 'Faltam uma foto e uma resposta', end: 'De volta \u00e0 partida', maybe: 'Pode n\u00e3o haver aqui nenhum posto.',
@@ -48,13 +49,14 @@ const T = {
     how: 'How are you going?', foot: 'On foot', car: 'By car', time: 'How long have you got?', km: 'Maximum kilometres',
     go: 'Plan {t} {how}', goFoot: 'on foot', goCar: 'by car', limit: 'Limit the kilometres', planning: 'Planning\u2026',
     eStart: 'Say where you start: use your location or type a place.', eFound: 'We could not find that place. Try another name, or coordinates.',
+    ePoint: 'This only takes coordinates, such as 41.157, -8.579, or a Google Maps link that has them.',
     eGeo: 'We could not tell where you are. Type the place instead.', eKm: 'Type a number between 1 and 300.',
     eLoad: 'We could not load the stations. Try again in a little while.',
     none: 'There is nothing to photograph or check that fits in that time. Try longer, or another starting point.',
     title: 'Your trip', stops1: '1 stop', stopsN: '{n} stops', sum: '{s}, about {km} km and {t}, back to where you started.',
     approx: 'Distances and times are approximate.', safe: 'If you drive, park before you pick up your phone.',
     progress: '{n} of {m} done', allDone: 'Trip complete. Thank you!', gone1: 'One of the stops no longer needs anything.', goneN: '{n} of the stops no longer need anything.',
-    whole: 'Open it all in Google Maps', wholeN: 'Google Maps, part {i} of {n}', wholeNote: 'If it opens in the browser rather than the app, Google Maps only shows three stops.',
+    whole: 'Open it all in Google Maps', wholeN: 'Google Maps, part {i} of {n}', back: 'Back to the start in Google Maps', wholeNote: 'If it opens in the browser rather than the app, Google Maps only shows three stops.',
     share: 'Share', copied: 'Link copied.', copyFail: 'Copy the link from the address bar.', again: 'Plan another',
     map: 'Sketch of the trip: the list below has the same stops.', startMark: 'Start', openWith: 'Open directions with',
     next: 'Next', done: 'Done', skipped: 'Skipped', photo: 'Needs a photo', ask: 'Needs an answer', both: 'Needs a photo and an answer', end: 'Back to the start', maybe: 'There may be no charger here.',
@@ -243,7 +245,7 @@ export function mount(root, {
             if (mine !== run) return;
             start = found;
           }
-          if (!start) { stop(form.text.trim() ? t.eFound : t.eStart, place); return; }
+          if (!start) { stop(!form.text.trim() ? t.eStart : geocode ? t.eFound : t.ePoint, place); return; }
           const { all, partial } = await places();
           if (mine !== run) return;
           const p = plan(all, { start, mode, minutes, km: max });
@@ -306,7 +308,8 @@ export function mount(root, {
 
     function drawStops() {
       const done = trip.stops.filter((s) => marks[s.id] && marks[s.id] !== 'skipped').length;
-      progress.textContent = nextId() ? fill(t.progress, { n: done, m: n }) : `${fill(t.progress, { n: done, m: n })}. ${t.allDone}`;
+      // With some skipped there is nothing left to do, but it is not complete.
+      progress.textContent = fill(t.progress, { n: done, m: n }) + (done === n ? `. ${t.allDone}` : '');
       list.replaceChildren(...[
         start ? el('li', { class: 'volta-end' }, el('p', {}, t.startMark)) : null,
         ...trip.stops.map((s, i) => card(s, i)),
@@ -316,7 +319,7 @@ export function mount(root, {
       const left = trip.stops.filter((s) => !marks[s.id]);
       // All done: the way back, or the whole trip when the start isn't known.
       const links = routeLinks(start, left.length || start ? left : trip.stops, trip.mode);
-      whole.replaceChildren(...links.map((href, i) => out(href, links.length === 1 ? t.whole : fill(t.wholeN, { i: i + 1, n: links.length }))));
+      whole.replaceChildren(...links.map((href, i) => out(href, !left.length && start ? t.back : links.length === 1 ? t.whole : fill(t.wholeN, { i: i + 1, n: links.length }))));
     }
     const mark = (s, i, value) => {
       if (value) marks[s.id] = value === 'done' && trip.partial ? 'blind' : value; else delete marks[s.id];
