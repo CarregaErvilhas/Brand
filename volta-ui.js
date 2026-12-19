@@ -23,15 +23,15 @@ const T = {
     or: 'Ou escreve coordenadas, ou cola uma liga\u00e7\u00e3o do Google Maps', orPlace: 'Ou escreve uma terra, uma morada ou coordenadas',
     private: 'O ponto de partida fica no teu telem\u00f3vel: n\u00e3o o guardamos nem vai na liga\u00e7\u00e3o que partilhares. S\u00f3 o Google Maps o recebe, se abrires l\u00e1 a volta toda.',
     privateGeo: 'A tua localiza\u00e7\u00e3o fica no teu telem\u00f3vel. S\u00f3 o Google Maps a recebe, se abrires l\u00e1 a volta toda. Se escreveres uma terra ou morada, \u00e9 o OpenStreetMap que a procura.',
-    how: 'Como vais?', foot: 'A p\u00e9', car: 'De carro', time: 'Quanto tempo tens?', km: 'M\u00e1ximo de quil\u00f3metros',
-    go: 'Jogar', goFoot: 'a p\u00e9', goCar: 'de carro', limit: 'Limitar os quil\u00f3metros', planning: 'A preparar\u2026',
+    how: 'Como vais?', foot: 'A p\u00e9', micro: 'Micro mobilidade', car: 'Motorizado', time: 'Quanto tempo tens?', km: 'M\u00e1ximo de quil\u00f3metros',
+    go: 'Jogar', limit: 'Limitar os quil\u00f3metros', planning: 'A preparar\u2026',
     eStart: 'Diz de onde sais: usa a tua localiza\u00e7\u00e3o ou escreve um s\u00edtio.', eFound: 'N\u00e3o encontr\u00e1mos esse s\u00edtio. Tenta outro nome, ou coordenadas.',
     ePoint: 'Aqui s\u00f3 d\u00e1 com coordenadas, como 41.157, -8.579, ou com uma liga\u00e7\u00e3o do Google Maps que as tenha.',
     eGeo: 'N\u00e3o conseguimos saber onde est\u00e1s. Escreve o s\u00edtio em vez disso.', eKm: 'Escreve um n\u00famero entre 1 e 300.',
     eLoad: 'N\u00e3o conseguimos carregar os postos. Tenta outra vez daqui a pouco.',
     none: 'N\u00e3o h\u00e1 nada por fotografar ou confirmar que caiba nesse tempo. Tenta mais tempo, ou outro ponto de partida.',
     title: 'A tua volta', stops1: '1 paragem', stopsN: '{n} paragens', sum: '{s}, cerca de {km} km e {t}, com a volta ao ponto de partida.',
-    approx: 'Dist\u00e2ncias e tempos aproximados.', safe: 'De carro, estaciona antes de pegares no telem\u00f3vel.',
+    approx: 'Dist\u00e2ncias e tempos aproximados.', safe: 'Se conduzires, estaciona antes de pegares no telem\u00f3vel.',
     progress: '{n} de {m} feitas', allDone: 'Volta completa. Obrigado!', gone1: 'Uma das paragens j\u00e1 n\u00e3o precisa de nada.', goneN: '{n} das paragens j\u00e1 n\u00e3o precisam de nada.',
     whole: 'Abrir tudo no Google Maps', wholeN: 'Google Maps, parte {i} de {n}', back: 'Voltar \u00e0 partida no Google Maps', wholeNote: 'Se abrir no browser em vez da app, o Google Maps s\u00f3 mostra tr\u00eas paragens.',
     share: 'Partilhar', shareTitle: 'Ca\u00e7a aos Postos #ca\u00e7aaospostos', copied: 'Liga\u00e7\u00e3o copiada.', copyFail: 'Copia a liga\u00e7\u00e3o da barra de endere\u00e7o.', again: 'Novo jogo',
@@ -46,8 +46,8 @@ const T = {
     or: 'Or type coordinates, or paste a Google Maps link', orPlace: 'Or type a town, an address or coordinates',
     private: 'Your starting point stays on your phone: we do not store it and it is not in the link you share. Only Google Maps gets it, if you open the whole trip there.',
     privateGeo: 'Your location stays on your phone. Only Google Maps gets it, if you open the whole trip there. If you type a town or address, OpenStreetMap looks it up.',
-    how: 'How are you going?', foot: 'On foot', car: 'By car', time: 'How long have you got?', km: 'Maximum kilometres',
-    go: 'Play', goFoot: 'on foot', goCar: 'by car', limit: 'Limit the kilometres', planning: 'Preparing\u2026',
+    how: 'How are you going?', foot: 'On foot', micro: 'Micro mobility', car: 'Motorised', time: 'How long have you got?', km: 'Maximum kilometres',
+    go: 'Play', limit: 'Limit the kilometres', planning: 'Preparing\u2026',
     eStart: 'Say where you start: use your location or type a place.', eFound: 'We could not find that place. Try another name, or coordinates.',
     ePoint: 'This only takes coordinates, such as 41.157, -8.579, or a Google Maps link that has them.',
     eGeo: 'We could not tell where you are. Type the place instead.', eKm: 'Type a number between 1 and 300.',
@@ -190,7 +190,7 @@ export function mount(root, {
         el('input', { type: 'radio', name, id: `volta-${name}-${value}`, value, checked: value === current, onchange: () => set(value) }),
         el('label', { for: `volta-${name}-${value}` }, text)))));
     const submit = el('button', { class: 'volta-btn volta-primary', type: 'submit' });
-    const label = () => { submit.textContent = fill(t.go, { t: span(form.minutes), how: form.mode === 'foot' ? t.goFoot : t.goCar }); };
+    const label = () => { submit.textContent = t.go; };
     label();
     const locate = el('button', {
       class: 'volta-btn', type: 'button', onclick: () => {
@@ -265,8 +265,8 @@ export function mount(root, {
     el('fieldset', {}, el('legend', {}, t.start), locate, ok,
       el('label', { for: 'volta-from' }, geocode ? t.orPlace : t.or), place, error,
       el('p', { class: 'volta-small', id: 'volta-p' }, geocode ? t.privateGeo : t.private)),
-    radios('mode', t.how, [['foot', t.foot], ['car', t.car]], form.mode, (v) => { form.mode = v; label(); }),
-    radios('minutes', t.time, TIMES.map((m) => [m, span(m)]), form.minutes, (v) => { form.minutes = v; label(); }),
+    radios('mode', t.how, [['foot', t.foot], ['micro', t.micro], ['car', t.car]], form.mode, (v) => { form.mode = v; }),
+    radios('minutes', t.time, TIMES.map((m) => [m, span(m)]), form.minutes, (v) => { form.minutes = v; }),
     el('details', { open: !!form.km }, el('summary', {}, t.limit),
       el('div', { class: 'volta-field' }, el('label', { for: 'volta-km' }, t.km), km, kmError)),
     submit);
