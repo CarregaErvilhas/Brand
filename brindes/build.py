@@ -29,7 +29,7 @@ from PIL import Image
 from shapely import affinity
 from shapely.geometry import LineString, MultiPolygon, Point, Polygon, box
 from shapely.geometry.polygon import orient
-from shapely.ops import substring, unary_union
+from shapely.ops import unary_union
 
 HERE = Path(__file__).resolve().parent
 BRAND = HERE.parent
@@ -86,11 +86,6 @@ def rgb(h):
 
 def mix(a, b, t):
     return '#%02x%02x%02x' % tuple(round(x + (y - x) * t) for x, y in zip(rgb(a), rgb(b)))
-
-
-def bezier(*p, n=80):
-    p = [np.array(q) for q in p]
-    return [tuple((1 - u)**3 * p[0] + 3 * u * (1 - u)**2 * p[1] + 3 * u * u * (1 - u) * p[2] + u**3 * p[3]) for u in np.linspace(0, 1, n)]
 
 
 def arc(cx, cy, r, a0, a1):
@@ -241,24 +236,11 @@ def carro(for_3d=False):
     return R, '#7a2614', (130, None), None
 
 
-# Ohmi's tail, four cubic Beziers: out of the body, under it, up the right side, tip flicked out.
-TAIL = [((96, 246), (92, 284), (122, 300), (160, 299)),
-        ((160, 299), (214, 297), (262, 262), (259, 204)),
-        ((259, 204), (256, 158), (236, 138), (243, 98)),
-        ((243, 98), (248, 66), (272, 52), (300, 50))]
-
-
 def ohmigo(for_3d=False):
-    """One cable: the tail leaves the body and the address climbs it. The arms are mirrored to make room."""
-    els = [(i, k, affinity.scale(g, -1, 1, origin=(130, 0)) if i in (5, 6, 7) else g, *rest)
-           for i, k, g, *rest in elements('ohmigo') if i != 0]  # 0 is the original cable
-    R = recolour(flatten('ohmigo', els), '#999773', '#fb7185', keep_shine=False)  # blended cheeks look brown: solid pink
-    pts = [q for s in TAIL for q in bezier(*s)]
-    line = LineString([q for a, q in zip([None] + pts, pts) if a != q])
-    disc = [line.interpolate(s).buffer(7 + 8 * min(1, s / 46)**1.5, 32) for s in np.linspace(0, line.length, 260)]  # thin at the body, wide under the text
-    tail = unary_union([a.union(b).convex_hull for a, b in zip(disc, disc[1:])])
-    R = [(P(tail.difference(unary_union([r[0] for r in R]))), CABLE, None, BODY)] + R
-    R = write(R, substring(line, 44, line.length - 4), [('ohmigo.', YELLOW), (DOMAIN, WHITE)])
+    """The address climbs the left side; the cable stays at the bottom, in white to read on the dark plate."""
+    R = recolour(flatten('ohmigo', elements('ohmigo')), '#999773', '#fb7185', keep_shine=False)  # blended cheeks look brown: solid pink
+    R = recolour(R, CABLE, WHITE, keep_shine=False)
+    R = write(R, arc(130, 150, 150, -135, -30), [('ohmigo.', YELLOW), (DOMAIN, WHITE)])
     return R, '#14532d', (130, 27), None
 
 

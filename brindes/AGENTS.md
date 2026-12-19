@@ -28,7 +28,6 @@ Two builds on the same machine with the pinned versions give identical files. Th
 | To change | Edit |
 | --- | --- |
 | Size, outline, hole, thickness, relief | The constants at the top (mm) |
-| Ohmi's tail | `TAIL`: four cubic Beziers in the mascot's units, y down. Keep each start equal to the previous end. The `7 + 8 * ...` in `ohmigo()` is its half-width |
 | Where the address runs | The line given to `write()`. The text stretches to fill it, so a longer line gives bigger letters. Letters stand to the left of the reading direction |
 | Letter spacing | `track` in `write()` |
 | Outline colour, ring position | The design function's return value. `None` as the ring's y places it as low as it fits |
@@ -36,10 +35,10 @@ Two builds on the same machine with the pinned versions give identical files. Th
 
 ## Decisions to keep
 
-- The address is part of the drawing: the road for the car, the tail for Ohmi, the lens ring for Pic, around the pin for Postos PT. Loose strips of text were tried first and looked weak and fragile.
+- The address is part of the drawing: the road for the car, the left side for Ohmi, the lens ring for Pic, around the pin for Postos PT. Loose strips of text were tried first and looked weak and fragile. Under Ohmi there is only the cable, in white so it reads on the dark plate.
 - The subdomain is in yellow (amber on Pic), the domain in white. The car has no subdomain.
 - The outline is a dark tone of the mascot's own colour.
-- Ohmi's arms are mirrored to leave room for the tail, and his cheeks are solid pink: the original translucent pink turns brown on green.
+- Ohmi's cheeks are solid pink: the original translucent pink turns brown on green.
 
 ## Printing limits
 
