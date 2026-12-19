@@ -127,7 +127,8 @@ test('readPoint: decimals, decimal commas and Google Maps links, never a name', 
     'https://www.google.com/maps/@41.157,-8.579,17z', 'https://www.google.com/maps?q=41.157,-8.579',
     'https://www.google.com/maps/dir/?api=1&destination=41.157%2C-8.579',
     'https://www.google.com/maps/place/X/@40.1,-8.1,17z/data=!3d41.157!4d-8.579']) assert.deepEqual(readPoint(s), p, s);
-  for (const s of ['', 'Porto', '41.157', '91.5, 8.1', 'https://maps.app.goo.gl/abc', 'https://x/%']) assert.equal(readPoint(s), null, s);
+  for (const s of ['https://www.google.com/maps/?q=40,-8', 'https://www.google.com/maps/@40,-8,12z', '40, -8']) assert.deepEqual(readPoint(s), { lat: 40, lon: -8 }, s);
+  for (const s of ['https://example.com/?size=40,8', '', 'Porto', '41.157', '91.5, 8.1', 'https://maps.app.goo.gl/abc', 'https://x/%']) assert.equal(readPoint(s), null, s);
 });
 
 test('tripAnswer: what each stop needs, where to send it, and the credit of a lead', () => {

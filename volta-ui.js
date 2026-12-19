@@ -79,6 +79,8 @@ export function readPoint(text) {
   if (link) { try { decoded = decodeURIComponent(s); } catch { return null; } }
   const m = link
     ? new RegExp(`!3d${n}!4d${n}`).exec(decoded) || new RegExp(`[@=/]${n},\\s*\\+?${n}`).exec(decoded)
+      // Whole degrees only where they can't be anything else.
+      || /(?:@|[?&](?:q|query|ll)=)([+-]?\d{1,3}),\s*\+?(-?\d{1,3})(?=$|[&,#])/.exec(decoded)
     : /^([+-]?\d{1,3}(?:\.\d+)?)\s*[,; ]\s*([+-]?\d{1,3}(?:\.\d+)?)$/.exec(s) || /^([+-]?\d{1,3},\d+)\s*[; ]\s*([+-]?\d{1,3},\d+)$/.exec(s);
   if (!m) return null;
   const [lat, lon] = [m[1], m[2]].map((x) => Number(x.replace(',', '.')));
@@ -203,8 +205,9 @@ export function mount(root, {
         try {
           if (!here) start = readPoint(form.text);
           if (!start && geocode && /\p{L}/u.test(form.text) && !/^https?:/i.test(form.text.trim())) {
-            start = await geocode(form.text.trim(), code).catch(() => null);
+            const found = await geocode(form.text.trim(), code).catch(() => null);
             if (mine !== run) return;
+            start = found;
           }
           if (!start) { stop(form.text.trim() ? t.eFound : t.eStart, place); return; }
           const all = await places();
@@ -410,7 +413,14 @@ export function mount(root, {
       if (mine === run) { noTrip(); say(t.eLoad); }
     }
   }
-  addEventListener('hashchange', () => { start = null; here = false; open(); });
+  addEventListener('hashchange', () => {
+    // An anchor of the page ("skip to the content"), not a trip: put ours back.
+    if (location.hash && !decodeTrip(location.hash)) {
+      if (trip) history.replaceState(history.state, '', `#${encodeTrip(trip.mode, trip.stops)}`);
+      return;
+    }
+    start = null; here = false; open();
+  });
   open();
 
   return {
