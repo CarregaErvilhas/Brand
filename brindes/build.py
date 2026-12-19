@@ -29,7 +29,7 @@ from PIL import Image
 from shapely import affinity
 from shapely.geometry import LineString, MultiPolygon, Point, Polygon, box
 from shapely.geometry.polygon import orient
-from shapely.ops import substring, unary_union
+from shapely.ops import unary_union
 
 HERE = Path(__file__).resolve().parent
 BRAND = HERE.parent
@@ -56,7 +56,7 @@ def levels(rear=(), feat=(), top=()):
 # skip: the ground shadow. LEVEL has to follow if a mascot's SVG changes.
 SKIP = {'carro': {0}, 'ohmigo': set(), 'nap': {0}, 'oop': set()}
 LEVEL = {
-    'carro': levels(rear=[1, 2, 3, 4, 5, 29, 30], feat=[12, 15, 16, 21, 22, 23, 24, 26, 33], top=[13, 17, 18, 19, 20, 27]),
+    'carro': levels(rear=[1, 2, 3, 4, 5, 29, 30], feat=[12, 15, 16, 21, 22, 23, 24, 26, 33], top=[13, 17, 18, 19, 20]),
     'ohmigo': levels(rear=range(8), feat=[10, 11, 12, 13, 16, 17], top=[14, 15]),
     'nap': levels(feat=[2, 3, 4, 7, 8], top=[5, 6]),
     'oop': levels(rear=[0, 1, 2, 3, 5], feat=range(8, 15), top=[15, 16]),
@@ -86,11 +86,6 @@ def rgb(h):
 
 def mix(a, b, t):
     return '#%02x%02x%02x' % tuple(round(x + (y - x) * t) for x, y in zip(rgb(a), rgb(b)))
-
-
-def bezier(*p, n=80):
-    p = [np.array(q) for q in p]
-    return [tuple((1 - u)**3 * p[0] + 3 * u * (1 - u)**2 * p[1] + 3 * u * u * (1 - u) * p[2] + u**3 * p[3]) for u in np.linspace(0, 1, n)]
 
 
 def arc(cx, cy, r, a0, a1):
@@ -145,7 +140,7 @@ def elements(mid):
     return out
 
 
-# A region is (shape, colour, shine bounds or None, relief level). Regions never overlap.
+# A region is (shape, colour, shine bounds or None, relief level, is_text). Regions never overlap.
 def flatten(mid, els):
     """Paint the elements in order into opaque regions: opacity is blended, the shine becomes a gradient."""
     regs = []
@@ -153,31 +148,31 @@ def flatten(mid, els):
         if i in SKIP[mid]:
             continue
         z, new = LEVEL[mid].get(i, BODY), []
-        for r, c, s, rz in regs:
+        for r, c, s, rz, t in regs:
             hit, rest = P(r.intersection(g)), P(r.difference(g))
             if not rest.is_empty:
-                new.append((rest, c, s, rz))
+                new.append((rest, c, s, rz, t))
             if hit.is_empty:
                 continue
             if shine:
-                new.append((hit, c, g.bounds, rz))
+                new.append((hit, c, g.bounds, rz, t))
             elif op < 1:
-                new.append((hit, mix(c, col, op), s, rz))
+                new.append((hit, mix(c, col, op), s, rz, t))
         if not shine and op == 1:
-            new.append((P(g), col, None, z))
+            new.append((P(g), col, None, z, False))
         regs = new
     same = {}
-    for g, c, s, z in regs:
-        same.setdefault((c, s, z), []).append(g)
-    return [(P(unary_union(v)), c, s, z) for (c, s, z), v in same.items()]
+    for g, c, s, z, t in regs:
+        same.setdefault((c, s, z, t), []).append(g)
+    return [(P(unary_union(v)), c, s, z, t) for (c, s, z, t), v in same.items()]
 
 
-def paint(regs, g, colour, z=TOP):
-    return [(P(r.difference(g)), c, s, rz) for r, c, s, rz in regs] + [(P(g), colour, None, z)]
+def paint(regs, g, colour, z=TOP, text=False):
+    return [(P(r.difference(g)), c, s, rz, t) for r, c, s, rz, t in regs] + [(P(g), colour, None, z, text)]
 
 
 def recolour(regs, old, new, keep_shine=True):
-    return [(g, new if c == old else c, s if keep_shine or c != old else None, z) for g, c, s, z in regs]
+    return [(g, new if c == old else c, s if keep_shine or c != old else None, z, t) for g, c, s, z, t in regs]
 
 
 # ---------- lettering ----------
@@ -221,7 +216,7 @@ def path_text(line, parts, pad=0, track=.04):
 
 def write(regs, *args, **kw):
     for g, c in path_text(*args, **kw):
-        regs = paint(regs, g, c)
+        regs = paint(regs, g, c, text=True)
     return regs
 
 
@@ -229,9 +224,10 @@ def write(regs, *args, **kw):
 # Each returns (regions, outline colour, ring centre (x, y or None = as low as it fits), extra plate shape or None).
 def carro(for_3d=False):
     """The address is the road he drives on. The main site has no subdomain."""
-    els = elements('carro')
-    if for_3d:  # too fine to print: PRESS lettering, microphone lines, card and plate-bolt outlines
-        els = [(i, k, g.buffer(.9) if i == 14 else g, *rest) for i, k, g, *rest in els if i not in (28, 32) and not (i in (14, 27) and k == 'stroke')]
+    # 27 is the press card and 28 its IMPRENSA lettering: unreadable on a keychain, so the hat stays plain.
+    els = [(i, k, g, *rest) for i, k, g, *rest in elements('carro') if i not in (27, 28)]
+    if for_3d:  # too fine to print: microphone lines and plate-bolt outline
+        els = [(i, k, g.buffer(.9) if i == 14 else g, *rest) for i, k, g, *rest in els if i != 32 and not (i == 14 and k == 'stroke')]
     R = flatten('carro', els)
     road = box(-12, 279, 272, 325).buffer(-12).buffer(12)
     R = paint(R, road.difference(unary_union([r[0] for r in R]).buffer(.01)), CABLE, BODY)
@@ -241,24 +237,11 @@ def carro(for_3d=False):
     return R, '#7a2614', (130, None), None
 
 
-# Ohmi's tail, four cubic Beziers: out of the body, under it, up the right side, tip flicked out.
-TAIL = [((96, 246), (92, 284), (122, 300), (160, 299)),
-        ((160, 299), (214, 297), (262, 262), (259, 204)),
-        ((259, 204), (256, 158), (236, 138), (243, 98)),
-        ((243, 98), (248, 66), (272, 52), (300, 50))]
-
-
 def ohmigo(for_3d=False):
-    """One cable: the tail leaves the body and the address climbs it. The arms are mirrored to make room."""
-    els = [(i, k, affinity.scale(g, -1, 1, origin=(130, 0)) if i in (5, 6, 7) else g, *rest)
-           for i, k, g, *rest in elements('ohmigo') if i != 0]  # 0 is the original cable
-    R = recolour(flatten('ohmigo', els), '#999773', '#fb7185', keep_shine=False)  # blended cheeks look brown: solid pink
-    pts = [q for s in TAIL for q in bezier(*s)]
-    line = LineString([q for a, q in zip([None] + pts, pts) if a != q])
-    disc = [line.interpolate(s).buffer(7 + 8 * min(1, s / 46)**1.5, 32) for s in np.linspace(0, line.length, 260)]  # thin at the body, wide under the text
-    tail = unary_union([a.union(b).convex_hull for a, b in zip(disc, disc[1:])])
-    R = [(P(tail.difference(unary_union([r[0] for r in R]))), CABLE, None, BODY)] + R
-    R = write(R, substring(line, 44, line.length - 4), [('ohmigo.', YELLOW), (DOMAIN, WHITE)])
+    """The address climbs the left side; the cable stays at the bottom, in white to read on the dark plate."""
+    R = recolour(flatten('ohmigo', elements('ohmigo')), '#999773', '#fb7185', keep_shine=False)  # blended cheeks look brown: solid pink
+    R = recolour(R, CABLE, WHITE, keep_shine=False)
+    R = write(R, arc(130, 150, 150, -160, -20), [('ohmigo.', YELLOW), (DOMAIN, WHITE)])
     return R, '#14532d', (130, 27), None
 
 
@@ -288,7 +271,7 @@ def path_d(g):
 
 def svg(w, h, regs, shine):
     defs = body = ''
-    for n, (g, c, sh, _) in enumerate(regs):
+    for n, (g, c, sh, *_) in enumerate(regs):
         fill = c
         if sh:
             x0, y0, x1, y1 = sh
@@ -316,7 +299,7 @@ def mesh(solid):
 
 
 def write_3mf(path, parts, title):
-    """One object per colour under a single build item. Fixed timestamps keep the file reproducible."""
+    """One object per colour and kind (body or lettering) under a single build item. Fixed timestamps keep the file reproducible."""
     mats = ''.join(f'<base name="{n}" displaycolor="{c.upper()}FF"/>' for n, c, _ in parts)
     objs = ''
     for k, (n, _, t) in enumerate(parts):
@@ -367,25 +350,26 @@ def produce(mid):
     plate = place(plate)
 
     m = re.search(r'stop-opacity="([.\d]+)"/><stop offset="([.\d]+)"', source(mid))
-    flat = [(P(plate), dark, None, 0)]
-    for g, c, s, _ in regs:
+    flat = [(P(plate), dark, None, 0, False)]
+    for g, c, s, _, _ in regs:
         s = tuple(v * k - o for v, o in zip(s, (ox, oy, ox, oy))) if s else None
-        flat.append((P(place(mm(g)).simplify(.004)), c, s, 0))
+        flat.append((P(place(mm(g)).simplify(.004)), c, s, 0, False))
     doc = svg(w, h, flat, (float(m[1]), float(m[2])) if m else (0, .5))
     (HERE / 'svg' / f'{name}.svg').write_text(doc, encoding='utf-8')
 
     by = {}
-    for g, c, _, z in design(for_3d=True)[0]:
+    for g, c, _, z, t in design(for_3d=True)[0]:
         g = place(mm(g))
         g = P(unary_union([p for p in polys(g.buffer(-.08).buffer(.08).simplify(.004)) if p.area > .12]))  # drop slivers
         if not g.is_empty:
-            by.setdefault(c, []).append((g, z))
+            by.setdefault((c, t), []).append((g, z))
     flatz = [x for v in by.values() for x in v]
     solid = union([extrude(plate, h, BASE)] + [extrude(unary_union([g for g, z in flatz if z >= q]).buffer(.004).intersection(plate), h, q) for q in sorted({z for _, z in flatz})])
-    relief = {c: [extrude(g.intersection(plate), h, z - BASE).translate((0, 0, BASE)) for g, z in v] for c, v in by.items()}
-    # Art in the plate's own colour (Pic's face) joins the plate, so each colour stays one object.
-    parts = [('base_' + dark[1:], dark, mesh(union([extrude(plate, h, BASE)] + relief.pop(dark, []))))]
-    parts += [('cor_' + c[1:], c, mesh(union(v))) for c, v in relief.items()]
+    relief = {key: [extrude(g.intersection(plate), h, z - BASE).translate((0, 0, BASE)) for g, z in v] for key, v in by.items()}
+    # Art in the plate's own colour (Pic's face) joins the plate. The lettering is its own object per colour,
+    # so a print shop can give it different settings from the body.
+    parts = [('base_' + dark[1:], dark, mesh(union([extrude(plate, h, BASE)] + relief.pop((dark, False), []))))]
+    parts += [(f'{"texto" if t else "cor"}_{c[1:]}', c, mesh(union(v))) for (c, t), v in relief.items()]
     stl, tmf = HERE / 'stl' / f'{name}_mm.stl', HERE / '3mf' / f'{name}.3mf'
     mesh(solid).export(stl)
     write_3mf(tmf, parts, name)
@@ -395,7 +379,7 @@ def produce(mid):
     assert t.is_volume and t.body_count == 1, f'{mid}: the STL is not one watertight body'
     bodies = trimesh.load(tmf).geometry
     assert all(g.is_volume for g in bodies.values()), f'{mid}: a 3MF body is not watertight'
-    assert len(bodies) == len({c for _, c, _ in parts}), f'{mid}: the 3MF needs one object per colour'
+    assert len(bodies) == len(parts), f'{mid}: the 3MF needs one object per part'
     size = ' x '.join(f'{v:.1f}' for v in t.extents)
     return f'{name}: {size} mm, {len({c for _, c, _ in parts})} colours, watertight', doc, w
 

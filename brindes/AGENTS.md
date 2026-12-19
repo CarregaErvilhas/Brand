@@ -15,7 +15,7 @@ Two builds on the same machine with the pinned versions give identical files. Th
 
 - `svg/`: full colour with gradients, at real size in mm. For UV print. It has no cut line, white layer or laser margin: add them for acrylic.
 - `stl/`: one body, no colour. The face shows only through the relief heights.
-- `3mf/`: one object per colour, for multicolour printing. No gradients.
+- `3mf/`: one object per colour, for multicolour printing, with the lettering split into its own `texto_*` objects so a shop can give it different settings. No gradients.
 
 ## How a design works
 
@@ -28,7 +28,6 @@ Two builds on the same machine with the pinned versions give identical files. Th
 | To change | Edit |
 | --- | --- |
 | Size, outline, hole, thickness, relief | The constants at the top (mm) |
-| Ohmi's tail | `TAIL`: four cubic Beziers in the mascot's units, y down. Keep each start equal to the previous end. The `7 + 8 * ...` in `ohmigo()` is its half-width |
 | Where the address runs | The line given to `write()`. The text stretches to fill it, so a longer line gives bigger letters. Letters stand to the left of the reading direction |
 | Letter spacing | `track` in `write()` |
 | Outline colour, ring position | The design function's return value. `None` as the ring's y places it as low as it fits |
@@ -36,14 +35,15 @@ Two builds on the same machine with the pinned versions give identical files. Th
 
 ## Decisions to keep
 
-- The address is part of the drawing: the road for the car, the tail for Ohmi, the lens ring for Pic, around the pin for Postos PT. Loose strips of text were tried first and looked weak and fragile.
+- The address is part of the drawing: the road for the car, the left side for Ohmi, the lens ring for Pic, around the pin for Postos PT. Loose strips of text were tried first and looked weak and fragile. Under Ohmi there is only the cable, in white so it reads on the dark plate.
+- The lettering is its own 3MF object per colour (`texto_*`), apart from the rest of the same colour: it is printed with settings of its own.
 - The subdomain is in yellow (amber on Pic), the domain in white. The car has no subdomain.
 - The outline is a dark tone of the mascot's own colour.
-- Ohmi's arms are mirrored to leave room for the tail, and his cheeks are solid pink: the original translucent pink turns brown on green.
+- Ohmi's cheeks are solid pink: the original translucent pink turns brown on green.
 
 ## Printing limits
 
 - Nunito Black, lower-case x-height from 2.2 to 2.8 mm. Keep strokes over 0.6 mm and gaps between letters over 0.2 mm for filament printing.
-- The 3D files leave out what is too fine: the IMPRENSA lettering, the microphone lines, the outlines of the press card and of the number plate's bolt. See `for_3d` in `carro()`.
+- The 3D files leave out what is too fine: the microphone lines and the outline of the number plate's bolt. See `for_3d` in `carro()`. The press card and its IMPRENSA lettering are not drawn at all: they cannot be read on a keychain, so the hat is plain.
 - A filament shop may take only 4 colours plus the base. For that, draw eyes and mouth as cut-outs that show a black base, which saves a colour, and merge similar tones. That variant is not in this repo.
 - Supplier names, prices and emails stay out of this repo.
