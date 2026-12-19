@@ -25,13 +25,36 @@ test('missions: places without a photo, and questions on the place they are abou
   );
   assert.deepEqual(list.map((p) => [p.id, p.photo, p.maybe, p.asks.map((a) => a.id)]), [
     ['HUB-w1', true, false, ['EDP-PRT-00009']],
-    ['OSM-n2', true, true, ['OSM-n2']],
     ['EDP-PRT-00001', false, false, ['EDP-PRT-00001']],
+    ['OSM-n2', true, true, ['OSM-n2']],
     ['CNF-2', false, true, ['CNF-2']],
   ]);
   assert.equal(list[3].name, 'Hotel');
   assert.equal(list[3].asks[0].lead, true);
   assert.deepEqual(missions(null, null), []);
+});
+
+test('missions: a place found empty is not visited again, unless it is a station', () => {
+  const rows = ['CNF-1', 'EDP-PRT-00001'].map((id, i) => row(id, 10 * i, 0, { lead: { found: 'empty' } }));
+  const list = missions({ sites: [site('CNF-1', 0, 0, 0, 'unconfirmed'), site('EDP-PRT-00001', 10, 0)] }, { rows });
+  assert.deepEqual(list.map((p) => [p.id, p.photo, p.asks.length]), [['EDP-PRT-00001', true, 0]]);
+});
+
+test('missions: a question stays on its stop when the photo arrives', () => {
+  const ask = { rows: [row('EDP-PRT-00009', 0.3, 0)] };
+  const trip = { ids: ['HUB-w1'], mode: 'foot' };
+  for (const photo of [0, 1]) {
+    const t = resume(missions({ sites: [site('HUB-w1', 0, 0, photo)] }, ask), trip);
+    assert.deepEqual([t.gone, t.stops[0].photo, t.stops[0].asks[0].id], [0, !photo, 'EDP-PRT-00009']);
+  }
+  assert.equal(resume(missions({ sites: [site('HUB-w1', 0, 0, 1)] }, { rows: [] }), trip).gone, 1);
+});
+
+test('missions: bad rows are left out; a file with none that can be read is refused', () => {
+  const bad = [null, 'x', {}, [null, 41, -8], ['EDP-PRT-00002', '41', null]];
+  const list = missions({ sites: [...bad, site('EDP-PRT-00001', 0, 0)] }, { rows: [null, 'x', {}, row('CNF-1', 9, 0, { raw: 'x' }), row('CNF-2', 5, 0)] });
+  assert.deepEqual(list.map((p) => p.id), ['EDP-PRT-00001', 'CNF-2']);
+  assert.throws(() => missions({ sites: bad }, null), TypeError);
 });
 
 test('plan: stays inside the time and the distance, both ways counted', () => {

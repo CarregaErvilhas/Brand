@@ -115,9 +115,13 @@ export function mount(root, {
   let start = null;       // { lat, lon }, memory only
   let here = false;       // start came from the phone's location
   let trip = null;        // { mode, stops, gone, km, minutes }
-  let marks = {};         // stop id -> 'done' | 'skipped'
-  let data = null;
-  let partial = false;    // the questions didn't load the last time
+  // stop id -> 'done' | 'skipped' | 'blind': done when the questions had not
+  // loaded, so one that shows up later is still open
+  let marks = {};
+  let data = null;        // { all, partial }, once the questions are in it
+  let loading = null;     // the download in flight, shared
+  let waiting = null;     // the location asked for, until it comes or fails
+  let release = null;     // stops waiting for it
   let run = 0;            // the newest search or location request wins
   const form = { mode: 'foot', minutes: 60, km: '', text: '' };
 
@@ -147,13 +151,14 @@ export function mount(root, {
   const out = (href, text, cls, label) => el('a', { class: `volta-btn${cls || ''}`, href, target: '_blank', rel: 'noopener', 'aria-label': label }, text);
   const places = async () => {
     if (data) return data;
-    const d = await load();
-    const all = missions(d.sites, d.confirm);
-    // Without the questions it does for a new trip of photos, but is not kept:
-    // the next one asks again.
-    partial = !d.confirm;
-    if (!partial) data = all;
-    return all;
+    loading ??= load().then((d) => {
+      const got = { all: missions(d.sites, d.confirm), partial: !d.confirm };
+      // Without the questions it does for a new trip of photos, but is not
+      // kept: the next one asks again.
+      if (!got.partial) data = got;
+      return got;
+    }).finally(() => { loading = null; });
+    return loading;
   };
 
   const status = el('p', { class: 'volta-status', role: 'status' });
@@ -164,13 +169,14 @@ export function mount(root, {
 
   // ---- the form
   function drawForm() {
+    release?.(); // a location the old form was waiting for
     const error = el('p', { class: 'volta-error', id: 'volta-e', role: 'alert' });
     const kmError = el('p', { class: 'volta-error', id: 'volta-ek', role: 'alert' });
     const ok = el('p', { class: 'volta-ok' }, here && start ? t.hereOk : '');
     const place = el('input', {
       type: 'text', id: 'volta-from', name: 'from', value: form.text, autocomplete: 'off', autocapitalize: 'none', autocorrect: 'off',
       spellcheck: 'false', maxlength: 300, 'aria-describedby': 'volta-e volta-p',
-      oninput: () => { form.text = place.value; here = false; start = null; run++; ok.textContent = ''; wrong(place, error, ''); },
+      oninput: () => { form.text = place.value; here = false; start = null; run++; release?.(); ok.textContent = ''; wrong(place, error, ''); },
     });
     const km = el('input', {
       type: 'text', inputmode: 'decimal', id: 'volta-km', name: 'km', value: form.km, autocomplete: 'off', 'aria-describedby': 'volta-ek',
@@ -187,13 +193,25 @@ export function mount(root, {
       class: 'volta-btn', type: 'button', onclick: () => {
         const mine = ++run;
         wrong(place, error, '');
-        const fail = () => { if (mine === run) { ok.textContent = ''; wrong(place, error, t.eGeo); place.focus(); } };
+        release?.();
+        // Settles with true when it came.
+        const asked = new Promise((resolve) => {
+          release = (came) => { if (waiting === asked) waiting = null; resolve(came); };
+        });
+        const finish = release;
+        waiting = asked;
+        const fail = () => {
+          if (mine !== run) { finish(); return; }
+          ok.textContent = ''; wrong(place, error, t.eGeo); place.focus();
+          finish();
+        };
         if (!navigator.geolocation) { fail(); return; }
         ok.textContent = t.locating;
         navigator.geolocation.getCurrentPosition((p) => {
-          if (mine !== run) return;
+          if (mine !== run) { finish(); return; }
           start = { lat: p.coords.latitude, lon: p.coords.longitude };
           here = true; form.text = ''; place.value = ''; ok.textContent = t.hereOk;
+          finish(true);
         }, fail, { timeout: 15000, maximumAge: 60000 });
       },
     }, t.here);
@@ -201,17 +219,23 @@ export function mount(root, {
       class: 'volta-form', novalidate: true, onsubmit: async (e) => {
         e.preventDefault();
         if (submit.disabled) return;
-        const max = form.km.trim() ? Number(form.km.trim().replace(',', '.')) : null;
-        if (max !== null && !(max >= 1 && max <= 300)) { wrong(km, kmError, t.eKm); km.focus(); return; }
         submit.disabled = true; submit.textContent = t.planning;
-        const mine = ++run;
-        // The form stays editable while this loads: plan what was asked for.
-        const { mode, minutes } = form;
+        let mine = run;
         const stop = (text, field) => {
           if (field) { wrong(field, error, text); field.focus(); } else say(text);
         };
         say('');
         try {
+          // Pressed before the location came: it is the start asked for. If it
+          // fails, or a place is typed meanwhile, they press again.
+          let came = true;
+          while (waiting) came = await waiting;
+          if (!came || !f.isConnected) return;
+          const max = form.km.trim() ? Number(form.km.trim().replace(',', '.')) : null;
+          if (max !== null && !(max >= 1 && max <= 300)) { wrong(km, kmError, t.eKm); km.focus(); return; }
+          mine = ++run;
+          // The form stays editable while this loads: plan what was asked for.
+          const { mode, minutes } = form;
           if (!here) start = readPoint(form.text);
           if (!start && geocode && /\p{L}/u.test(form.text) && !/^https?:/i.test(form.text.trim())) {
             const found = await geocode(form.text.trim(), code).catch(() => null);
@@ -219,11 +243,11 @@ export function mount(root, {
             start = found;
           }
           if (!start) { stop(form.text.trim() ? t.eFound : t.eStart, place); return; }
-          const all = await places();
+          const { all, partial } = await places();
           if (mine !== run) return;
           const p = plan(all, { start, mode, minutes, km: max });
           if (!p.stops.length) { stop(t.none); return; }
-          trip = { mode, gone: 0, ...p };
+          trip = { mode, gone: 0, partial, ...p };
           marks = {};
           keep();
           history.replaceState(null, '', `#${encodeTrip(trip.mode, trip.stops)}`);
@@ -280,7 +304,7 @@ export function mount(root, {
     ]);
 
     function drawStops() {
-      const done = trip.stops.filter((s) => marks[s.id] === 'done').length;
+      const done = trip.stops.filter((s) => marks[s.id] && marks[s.id] !== 'skipped').length;
       progress.textContent = nextId() ? fill(t.progress, { n: done, m: n }) : `${fill(t.progress, { n: done, m: n })}. ${t.allDone}`;
       list.replaceChildren(...[
         start ? el('li', { class: 'volta-end' }, el('p', {}, t.startMark)) : null,
@@ -294,7 +318,7 @@ export function mount(root, {
       whole.replaceChildren(...links.map((href, i) => out(href, links.length === 1 ? t.whole : fill(t.wholeN, { i: i + 1, n: links.length }))));
     }
     const mark = (s, i, value) => {
-      if (value) marks[s.id] = value; else delete marks[s.id];
+      if (value) marks[s.id] = value === 'done' && trip.partial ? 'blind' : value; else delete marks[s.id];
       keep(); drawStops();
       // The button pressed is gone: go to the stop that is next now.
       const to = value ? trip.stops.findIndex((x) => x.id === nextId()) : i;
@@ -305,7 +329,7 @@ export function mount(root, {
     const leg = (s) => (s.legKm === null ? null
       : el('p', { class: 'volta-leg' }, fill(t.leg, { km: num(Math.max(0.1, s.legKm)), t: span(s.legMinutes) })));
     function card(s, i) {
-      const state = marks[s.id];
+      const state = marks[s.id] === 'blind' ? 'done' : marks[s.id];
       const isNext = s.id === nextId();
       const name = s.name || fill(t.noName, s);
       const go = sendLinks(s, code);
@@ -407,24 +431,29 @@ export function mount(root, {
     const mine = ++run;
     say(t.planning);
     try {
-      const r = resume(await places(), asked);
+      const { all, partial } = await places();
+      const r = resume(all, asked);
       if (mine !== run) return;
       // A stop missing because the questions didn't load is not a stop done.
       if (partial && r.gone) throw new Error('no questions');
       say('');
       if (!r.stops.length) { noTrip(); say(t.allDone); return; }
-      trip = { mode: asked.mode, ...r };
+      trip = { mode: asked.mode, partial, ...r };
       // A page anchor followed while this loaded: a reload must find the trip.
       if (!decodeTrip(location.hash)) history.replaceState(history.state, '', `#${encodeTrip(trip.mode, trip.stops)}`);
       const old = readStore();
-      // Done on this phone, for this very trip.
-      const ids = new Set(asked.ids);
+      // Done on this phone, for this very trip: the same stops, but for those
+      // that need nothing any more. A trip that only shares some has its own.
+      const still = new Set(all.map((p) => p.id));
+      const left = (x) => x.ids.filter((id) => still.has(id)).join();
       const same = decodeTrip(`#${old.hash}`);
-      // One may have lost stops that need nothing any more; another trip that
-      // only shares a stop keeps its own marks.
-      marks = same && same.mode === asked.mode
-        && (same.ids.every((id) => ids.has(id)) || asked.ids.every((id) => same.ids.includes(id)))
-        ? Object.fromEntries(Object.entries(old.marks || {}).filter(([id, v]) => ids.has(id) && (v === 'done' || v === 'skipped'))) : {};
+      marks = {};
+      if (same && same.mode === asked.mode && left(same) === left(asked)) {
+        for (const s of r.stops) {
+          const v = (old.marks || {})[s.id];
+          if (v === 'done' || v === 'skipped' || (v === 'blind' && (partial || !s.asks.length))) marks[s.id] = v;
+        }
+      }
       drawTrip(false);
     } catch {
       if (mine === run) { noTrip(); say(t.eLoad); }
