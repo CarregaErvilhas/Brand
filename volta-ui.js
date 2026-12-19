@@ -449,7 +449,8 @@ export function mount(root, {
       // Done on this phone, for this very trip: the same stops, but for those
       // that need nothing any more. A trip that only shares some has its own.
       const still = new Set(all.map((p) => p.id));
-      const left = (x) => x.ids.filter((id) => still.has(id)).join();
+      // Without the questions, a stop missing from the list may still be open.
+      const left = (x) => x.ids.filter((id) => partial || still.has(id)).join();
       const same = decodeTrip(`#${old.hash}`);
       marks = {};
       if (same && same.mode === asked.mode && left(same) === left(asked)) {
