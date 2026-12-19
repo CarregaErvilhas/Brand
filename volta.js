@@ -43,13 +43,15 @@ const isPoint = (p) => !!p && Number.isFinite(p.lat) && Number.isFinite(p.lon) &
 
 // Every place worth a visit: { id, lat, lon, name, photo, maybe, asks }.
 // `maybe`: there may be no charger there. An ask: { id, text, tasks, lead, osm }.
+// A row that can't be read is left out. When a file has rows and none can be, it
+// is not what it was, and this throws: the caller may still have a good one.
 export function missions(sites, confirm) {
-  const places = [];
+  const all = [];
   const byId = new Map();
   const grid = new Map();
   const cell = (lat, lon) => [Math.floor(lat * 1000), Math.floor(lon * 1000)];
   const put = (p) => {
-    places.push(p);
+    all.push(p);
     byId.set(p.id, p);
     const k = cell(p.lat, p.lon).join();
     grid.set(k, [...(grid.get(k) || []), p]);
@@ -69,19 +71,35 @@ export function missions(sites, confirm) {
     }
     return best;
   };
-  for (const [id, lat, lon, , photo, name, state] of (sites && sites.sites) || []) {
-    if (!photo) put({ id, lat, lon, name: name || null, photo: true, maybe: state === 'unconfirmed', asks: [] });
+  const asked = (confirm && confirm.rows) || [];
+  const rows = asked.filter((r) => isPoint(r) && Array.isArray(r.raw));
+  if (asked.length && !rows.length) throw new TypeError('rows');
+  // Someone has been there and found nothing: no question, and no photo to take
+  // unless it turned out to be a station.
+  const isEmpty = (r) => !!r.lead && r.lead.found === 'empty';
+  const empty = new Set(rows.filter(isEmpty).map((r) => r.oop));
+  const list = (sites && sites.sites) || [];
+  let read = 0;
+  // The ones with a photo too: a question belongs to the same place before and
+  // after its photo, or a shared trip would lose it.
+  for (const s of list) {
+    if (!Array.isArray(s)) continue;
+    const [id, lat, lon, , photo, name, state] = s;
+    if (typeof id !== 'string' || !isPoint({ lat, lon })) continue;
+    read++;
+    const maybe = state === 'unconfirmed';
+    if (!(maybe && empty.has(id))) put({ id, lat, lon, name: name || null, photo: !photo, maybe, asks: [] });
   }
-  for (const r of (confirm && confirm.rows) || []) {
-    const text = (r.raw || []).filter(Boolean);
-    // `empty`: someone has been there and found nothing yet.
-    if (!r.oop || !text.length || !isPoint(r) || (r.lead && r.lead.found === 'empty')) continue;
+  if (list.length && !read) throw new TypeError('sites');
+  for (const r of rows) {
+    const text = r.raw.filter(Boolean);
+    if (!r.oop || !text.length || isEmpty(r)) continue;
     const place = byId.get(r.oop) || nearest(r)
       || put({ id: r.oop, lat: r.lat, lon: r.lon, name: null, photo: false, maybe: !!r.lead, asks: [] });
     place.name = place.name || r.name || (r.lead && r.lead.place) || r.city || null;
     place.asks.push({ id: r.oop, text, tasks: r.tasks || [], lead: !!r.lead, osm: r.el || null });
   }
-  return places;
+  return all.filter((p) => p.photo || p.asks.length);
 }
 
 const worth = (p) => (p.photo ? WORTH.photo : 0) + (p.asks.length ? WORTH.ask : 0);
@@ -249,7 +267,7 @@ export function sendLinks(p, lang) {
 }
 
 // The trip in a link: the stops and the way of travelling, never the start.
-const ID = /^[A-Za-z0-9_-]{3,40}$/;
+const ID = /^[A-Za-z0-9_-]{3,64}$/;
 export const encodeTrip = (mode, stops) => `v1=${mode};${stops.map((s) => s.id).join(',')}`;
 export function decodeTrip(hash) {
   const [, mode, ids] = /^#?v1=(foot|car);([\w,-]+)$/.exec(hash || '') || [];
