@@ -152,7 +152,8 @@ export function mount(root, {
   const places = async () => {
     if (data) return data;
     loading ??= load().then((d) => {
-      const got = { all: missions(d.sites, d.confirm), partial: !d.confirm };
+      const got = { all: null, partial: !d.confirm };
+      try { got.all = missions(d.sites, d.confirm); } catch { got.all = missions(d.sites, null); got.partial = true; }
       // Without the questions it does for a new trip of photos, but is not
       // kept: the next one asks again.
       if (!got.partial) data = got;

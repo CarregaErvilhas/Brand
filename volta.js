@@ -43,8 +43,8 @@ const isPoint = (p) => !!p && Number.isFinite(p.lat) && Number.isFinite(p.lon) &
 
 // Every place worth a visit: { id, lat, lon, name, photo, maybe, asks }.
 // `maybe`: there may be no charger there. An ask: { id, text, tasks, lead, osm }.
-// A row that can't be read is left out. When no site can be, the file is not
-// what it was, and this throws.
+// A row that can't be read is left out. When a file has rows and none can be, it
+// is not what it was, and this throws: the caller may still have a good one.
 export function missions(sites, confirm) {
   const all = [];
   const byId = new Map();
@@ -71,7 +71,9 @@ export function missions(sites, confirm) {
     }
     return best;
   };
-  const rows = ((confirm && confirm.rows) || []).filter((r) => r && r.oop && isPoint(r));
+  const asked = (confirm && confirm.rows) || [];
+  const rows = asked.filter((r) => isPoint(r) && Array.isArray(r.raw));
+  if (asked.length && !rows.length) throw new TypeError('rows');
   // Someone has been there and found nothing: no question, and no photo to take
   // unless it turned out to be a station.
   const isEmpty = (r) => !!r.lead && r.lead.found === 'empty';
@@ -90,8 +92,8 @@ export function missions(sites, confirm) {
   }
   if (list.length && !read) throw new TypeError('sites');
   for (const r of rows) {
-    const text = (Array.isArray(r.raw) ? r.raw : []).filter(Boolean);
-    if (!text.length || isEmpty(r)) continue;
+    const text = r.raw.filter(Boolean);
+    if (!r.oop || !text.length || isEmpty(r)) continue;
     const place = byId.get(r.oop) || nearest(r)
       || put({ id: r.oop, lat: r.lat, lon: r.lon, name: null, photo: false, maybe: !!r.lead, asks: [] });
     place.name = place.name || r.name || (r.lead && r.lead.place) || r.city || null;

@@ -55,6 +55,7 @@ test('missions: bad rows are left out; a file with none that can be read is refu
   const list = missions({ sites: [...bad, site('EDP-PRT-00001', 0, 0)] }, { rows: [null, 'x', {}, row('CNF-1', 9, 0, { raw: 'x' }), row('CNF-2', 5, 0)] });
   assert.deepEqual(list.map((p) => p.id), ['EDP-PRT-00001', 'CNF-2']);
   assert.throws(() => missions({ sites: bad }, null), TypeError);
+  for (const rows of [[null], ['x'], [row('CNF-1', 9, 0, { raw: 'x' })]]) assert.throws(() => missions({ sites: [site('EDP-PRT-00001', 0, 0)] }, { rows }), TypeError);
 });
 
 test('plan: stays inside the time and the distance, both ways counted', () => {
