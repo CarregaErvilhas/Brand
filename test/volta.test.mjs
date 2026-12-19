@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readPoint } from '../volta-ui.js';
-import { LIMITS, decodeTrip, encodeTrip, goLinks, kmBetween, missions, plan, resume, routeLinks, sendLinks } from '../volta.js';
+import { LIMITS, decodeTrip, encodeTrip, goLinks, kmBetween, missions, plan, resume, routeLinks, sendLinks, tripAnswer } from '../volta.js';
 
 const START = { lat: 41.157, lon: -8.579 };
 // Around the start: dy and dx in thousandths of a degree (about 111 and 84 m).
@@ -128,4 +128,19 @@ test('readPoint: decimals, decimal commas and Google Maps links, never a name', 
     'https://www.google.com/maps/dir/?api=1&destination=41.157%2C-8.579',
     'https://www.google.com/maps/place/X/@40.1,-8.1,17z/data=!3d41.157!4d-8.579']) assert.deepEqual(readPoint(s), p, s);
   for (const s of ['', 'Porto', '41.157', '91.5, 8.1', 'https://maps.app.goo.gl/abc', 'https://x/%']) assert.equal(readPoint(s), null, s);
+});
+
+test('tripAnswer: what each stop needs, where to send it, and the credit of a lead', () => {
+  const list = missions({ sites: [site('EDP-PRT-00001', 2, 0)] }, { rows: [row('CNF-1', 4, 0, { lead: { place: 'Hotel' } })] });
+  const opts = { start: START, mode: 'foot' };
+  const a = tripAnswer(plan(list, { ...opts, minutes: 60 }), { ...opts, lang: 'en', page: 'https://x/trip' });
+  const [photo, lead] = [a.stops.find((s) => s.id === 'EDP-PRT-00001'), a.stops.find((s) => s.id === 'CNF-1')];
+  assert.deepEqual(photo.needs, ['photo']);
+  assert.ok(photo.send_photo.endsWith('/en/upload?posto=EDP-PRT-00001') && !photo.questions);
+  assert.deepEqual(lead.needs, ['answer']);
+  assert.equal(lead.may_have_no_charger, true);
+  assert.equal(lead.questions[0].credit.name, 'Alexandre Moleiro');
+  assert.deepEqual(decodeTrip(new URL(a.trip_page).hash).ids, a.stops.map((s) => s.id));
+  const none = tripAnswer(plan([], { ...opts, minutes: 60 }), { ...opts, page: 'https://x/trip' });
+  assert.deepEqual([none.stops, none.trip_page, none.google_maps], [[], undefined, undefined]);
 });

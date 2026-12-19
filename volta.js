@@ -253,3 +253,42 @@ export function decodeTrip(hash) {
   const list = [...new Set((ids || '').split(','))].filter((id) => ID.test(id)).slice(0, LIMITS.stops);
   return list.length ? { mode, ids: list } : null;
 }
+
+// The trip as an MCP tool answers it, the same on both servers: the assistant
+// reads out one stop at a time. Stateless: to go on from elsewhere, plan again
+// from there with the stops already done in `skip`. `page`: where the trip
+// opens on a phone. The texts of the questions are third-party, in Portuguese.
+export function tripAnswer(trip, { start, mode, lang = 'pt', page }) {
+  const round = (x) => Math.round(x * 10) / 10;
+  return {
+    mode,
+    total_km: round(trip.km),
+    total_minutes: Math.round(trip.minutes),
+    approximate: true,
+    stops: trip.stops.map((p, i) => {
+      const links = sendLinks(p, lang);
+      return {
+        n: i + 1,
+        id: p.id,
+        name: p.name,
+        lat: p.lat,
+        lon: p.lon,
+        km_from_previous: round(p.legKm),
+        minutes_from_previous: Math.round(p.legMinutes),
+        needs: [...(p.photo ? ['photo'] : []), ...(p.asks.length ? ['answer'] : [])],
+        ...(p.maybe ? { may_have_no_charger: true } : {}),
+        directions: goLinks(p, mode).google,
+        ...(p.photo ? { send_photo: links.photo } : {}),
+        ...(p.asks.length ? {
+          questions: p.asks.map((a, k) => ({ text: a.text, answer_at: links.answers[k], ...(a.lead ? { credit: LEAD_CREDIT } : {}) })),
+        } : {}),
+      };
+    }),
+    back_km: round(trip.backKm),
+    back_minutes: Math.round(trip.backMinutes),
+    ...(trip.stops.length ? {
+      trip_page: `${page}#${encodeTrip(mode, trip.stops)}`,
+      google_maps: routeLinks(start, trip.stops, mode),
+    } : {}),
+  };
+}
