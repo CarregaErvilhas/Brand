@@ -382,8 +382,10 @@ def produce(mid):
             by.setdefault(c, []).append((g, z))
     flatz = [x for v in by.values() for x in v]
     solid = union([extrude(plate, h, BASE)] + [extrude(unary_union([g for g, z in flatz if z >= q]).buffer(.004).intersection(plate), h, q) for q in sorted({z for _, z in flatz})])
-    parts = [('base_' + dark[1:], dark, mesh(extrude(plate, h, BASE)))]
-    parts += [('cor_' + c[1:], c, mesh(union([extrude(g.intersection(plate), h, z - BASE).translate((0, 0, BASE)) for g, z in v]))) for c, v in by.items()]
+    relief = {c: [extrude(g.intersection(plate), h, z - BASE).translate((0, 0, BASE)) for g, z in v] for c, v in by.items()}
+    # Art in the plate's own colour (Pic's face) joins the plate, so each colour stays one object.
+    parts = [('base_' + dark[1:], dark, mesh(union([extrude(plate, h, BASE)] + relief.pop(dark, []))))]
+    parts += [('cor_' + c[1:], c, mesh(union(v))) for c, v in relief.items()]
     stl, tmf = HERE / 'stl' / f'{name}_mm.stl', HERE / '3mf' / f'{name}.3mf'
     mesh(solid).export(stl)
     write_3mf(tmf, parts, name)
@@ -391,7 +393,9 @@ def produce(mid):
     # Check what was written, not what was in memory.
     t = trimesh.load(stl)
     assert t.is_volume and t.body_count == 1, f'{mid}: the STL is not one watertight body'
-    assert all(g.is_volume for g in trimesh.load(tmf).geometry.values()), f'{mid}: a 3MF body is not watertight'
+    bodies = trimesh.load(tmf).geometry
+    assert all(g.is_volume for g in bodies.values()), f'{mid}: a 3MF body is not watertight'
+    assert len(bodies) == len({c for _, c, _ in parts}), f'{mid}: the 3MF needs one object per colour'
     size = ' x '.join(f'{v:.1f}' for v in t.extents)
     return f'{name}: {size} mm, {len({c for _, c, _ in parts})} colours, watertight', doc, w
 
