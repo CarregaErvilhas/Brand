@@ -14,6 +14,7 @@ Os nomes próprios do grupo são todos trocadilhos com a energia: uma unidade el
 | **Postos PT** | O que mostra: os postos de carregamento públicos de Portugal. O endereço é `postos` (antes `nap`, do Ponto de Acesso Nacional de onde vêm os dados) | "Postos PT" |
 | **olh'o'posto** | "Olha o posto", escrito como se diz, a mesma adaptação fonética do "oh migo" no ohmigo: as fotos mostram como é o posto antes de lá chegares | Em minúsculas e com os dois apóstrofos. Os leitores de ecrã leem "Olha o posto" (`aria-label`, `<title>` dos SVG). Onde as maiúsculas se veem, o identificador é `OlhaOPosto`; em minúsculas seguidas, "olhaoposto" lê-se "Olhão", por isso só se usa onde as minúsculas são obrigatórias (domínio, nomes técnicos) |
 | **Pic**, a mascote do olh'o'posto | De *picture*, foto em inglês | Com maiúscula |
+| **Cabo Solto** | Jogo ao ar livre de caça aos postos (slogan secundário e *hashtag*: Caça aos Postos / `#caçaaospostos`): um cabo solto à procura de tomada | "Cabo Solto" (duas palavras, com maiúsculas); domínio `cabosolto` |
 | **AmpereArchive** | "ampere" + "arquivo": o arquivo da rede. O endereço, `ohm-age`, junta "ohm" (a resistência) a *hommage*, homenagem em francês | Uma palavra, com o A de Archive em maiúscula |
 | **Panoramax** | O projeto de software livre de fotos de rua em que corre o servidor de fotos do olh'o'posto. O nome não é nosso | "Panoramax" |
 
