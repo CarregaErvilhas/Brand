@@ -26,6 +26,7 @@ As mascotes parecem da mesma família porque seguem as mesmas regras:
 | A calculadora | Comparador CEME | Calculadora cor-de-rosa com o raio no ecrã | `#db2777` |
 | O pino | Postos PT | Pino de mapa azul com cara e um raio | `#0284c7` |
 | O Pic | olh'o'posto | Ficha Type 2 âmbar com os 7 pinos, a objetiva no pino de terra, o obturador e o flash no topo | `#f2b33d` |
+| O cabo solto | Cabo Solto | Cabo de carregamento verde-petróleo enrolado, ar determinado, bússola numa mão, ficha solta na outra e o raio no corpo | `#0f5c59` |
 | A caixa de arquivo | AmpereArchive | Caixa de arquivo roxa, de óculos, com um cronómetro | `#8b5cf6` |
 | (logótipo) | Panoramax | O logótipo do projeto Panoramax, sem cara: não é nosso e não se mexe | `#8f2a85` |
 

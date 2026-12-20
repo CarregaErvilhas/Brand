@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 300">
+<defs>
+  <linearGradient id="shineC" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#fff" stop-opacity=".22"/>
+    <stop offset=".55" stop-color="#fff" stop-opacity="0"/>
+  </linearGradient>
+</defs>
+<ellipse cx="132" cy="284" rx="68" ry="11" fill="#0f172a" opacity=".16"/>
+<!-- Left arm holding a compass -->
+<path d="M58 176 C30 166 26 134 40 112" stroke="#0b3d3c" stroke-width="17" fill="none" stroke-linecap="round"/>
+<g>
+  <circle cx="40" cy="70" r="6" fill="none" stroke="#ca8a04" stroke-width="3.5"/>
+  <circle cx="40" cy="98" r="24" fill="#0f172a" stroke="#ca8a04" stroke-width="5"/>
+  <circle cx="40" cy="98" r="18" fill="#f1f5f9"/>
+  <path d="M40 83 V87 M40 109 V113 M25 98 H29 M51 98 H55" stroke="#475569" stroke-width="2.5" stroke-linecap="round"/>
+  <polygon points="40,98 49,87 43,101" fill="#dc2626"/>
+  <polygon points="40,98 31,109 37,95" fill="#1e293b"/>
+  <circle cx="40" cy="98" r="3" fill="#ca8a04"/>
+  <circle cx="52" cy="112" r="10" fill="#0f5c59" stroke="#0b3d3c" stroke-width="3"/>
+</g>
+<!-- Right arm: loose EV plug tip -->
+<g class="arm-wave">
+  <path d="M204 176 C240 160 244 114 224 86" stroke="#0b3d3c" stroke-width="17" fill="none" stroke-linecap="round"/>
+  <rect x="206" y="48" width="36" height="44" rx="12" fill="#0f5c59" stroke="#0b3d3c" stroke-width="4"/>
+  <rect x="214" y="34" width="6" height="16" rx="3" fill="#94a3b8"/>
+  <rect x="228" y="34" width="6" height="16" rx="3" fill="#94a3b8"/>
+</g>
+<!-- Coiled cable body -->
+<rect x="54" y="182" width="156" height="62" rx="31" fill="#0b3d3c"/>
+<rect x="66" y="196" width="132" height="34" rx="17" fill="#072b2b"/>
+<rect x="56" y="54" width="152" height="148" rx="44" fill="#0f5c59"/>
+<rect x="56" y="54" width="152" height="148" rx="44" fill="url(#shineC)"/>
+<!-- Determined eyes and eyebrows -->
+<g class="blink">
+  <ellipse cx="106" cy="118" rx="11.5" ry="14" fill="#0f172a"/>
+  <ellipse cx="158" cy="118" rx="11.5" ry="14" fill="#0f172a"/>
+  <circle cx="110" cy="112" r="4" fill="#fff"/>
+  <circle cx="162" cy="112" r="4" fill="#fff"/>
+</g>
+<path d="M90 98 L120 104" stroke="#072b2b" stroke-width="6.5" stroke-linecap="round"/>
+<path d="M174 98 L144 104" stroke="#072b2b" stroke-width="6.5" stroke-linecap="round"/>
+<!-- Composed slight smirk -->
+<path d="M114 154 Q134 162 152 150" stroke="#0f172a" stroke-width="7" fill="none" stroke-linecap="round"/>
+<!-- Group lightning bolt -->
+<path d="M140 192 L118 222 H132 L124 246 L150 214 H136 Z" fill="#facc15" stroke="#ca8a04" stroke-width="3" stroke-linejoin="round"/>
+</svg>

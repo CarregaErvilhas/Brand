@@ -230,6 +230,35 @@
       }
     },
     {
+      "id": "cabosolto",
+      "name": {
+        "pt": "Cabo Solto",
+        "en": "Cabo Solto"
+      },
+      "host": "cabosolto.ocarroeletrico.com",
+      "url": "https://cabosolto.ocarroeletrico.com/",
+      "repo": "https://github.com/CarregaErvilhas/CaboSolto",
+      "private": false,
+      "colour": "#0f5c59",
+      "mascot": {
+        "file": "grupo/cabosolto.svg",
+        "width": 260,
+        "height": 300,
+        "alt": {
+          "pt": "O cabo de carregamento do Cabo Solto, verde-petróleo, com uma bússola numa mão e a ficha solta na outra",
+          "en": "Cabo Solto's petrol-teal charging cable, with a compass in one hand and a loose plug in the other"
+        }
+      },
+      "desc": {
+        "pt": "O jogo ao ar livre Caça aos Postos: diz de onde sais e quanto tempo tens, e recebe uma volta pelos postos a que falta foto no olh'o'posto ou resposta no mapa.",
+        "en": "The Caça aos Postos outdoor game: say where you start and how long you have, and get a loop through EV chargers that still need a photo on olh'o'posto or an answer on the map."
+      },
+      "short": {
+        "pt": "Jogo ao ar livre: escolhe o tempo e vai caçar fotos e respostas dos postos.",
+        "en": "Outdoor game: pick a time and go hunt for missing EV charger photos and answers."
+      }
+    },
+    {
       "id": "pano",
       "name": {
         "pt": "Panoramax",
