@@ -42,6 +42,7 @@ function start({ load, geocode = null, hash = '' } = {}) {
 test('ui: the form plans a trip, updates the link and keeps the app and marks', async () => {
   const d = start();
   assert.ok(d.q('form'), 'the form is drawn first');
+  assert.match(d.q('#volta-p').textContent, /app de mapas que escolheres/);
   await d.input('41.157, -8.579');
   await d.submit();
   assert.equal(d.location.hash, '#v1=foot;EDP-PRT-00001');

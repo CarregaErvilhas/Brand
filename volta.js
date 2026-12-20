@@ -24,6 +24,10 @@ export const LEAD_CREDIT = {
 // as close: in a hub several stations can sit metres apart.
 const SAME_PLACE_KM = 0.02;
 const SAME_PLACE_NEAR_KM = 0.06;
+// A question that used to be attached to a nearby station under the old
+// 60 m rule, but now keeps its own stop. Shared v1 links name the station:
+// remember the old one so resume() still finds the question.
+const oldStation = new WeakMap();
 // stop: minutes to park or walk up, look and take a photo; ask: to answer.
 const MODES = {
   foot: { detour: 1.3, stop: 3, ask: 2, kmh: () => 4.5 },
@@ -86,6 +90,7 @@ export function missions(sites, confirm) {
   const empty = new Set(rows.filter(isEmpty).map((r) => r.oop));
   const list = (sites && sites.sites) || [];
   let read = 0;
+  const sitePlaces = [];
   // The ones with a photo too: a question belongs to the same place before and
   // after its photo, or a shared trip would lose it.
   for (const s of list) {
@@ -94,14 +99,27 @@ export function missions(sites, confirm) {
     if (typeof id !== 'string' || !isPoint({ lat, lon })) continue;
     read++;
     const maybe = state === 'unconfirmed';
-    if (!(maybe && empty.has(id))) put({ id, lat, lon, name: name || null, photo: !photo, maybe, asks: [] });
+    if (!(maybe && empty.has(id))) sitePlaces.push(put({ id, lat, lon, name: name || null, photo: !photo, maybe, asks: [] }));
   }
   if (list.length && !read) throw new TypeError('sites');
+  const oldNearest = (at) => {
+    let best = null;
+    let d = SAME_PLACE_NEAR_KM;
+    for (const p of sitePlaces) {
+      const km = kmBetween(at, p);
+      if (km <= d) { best = p; d = km; }
+    }
+    return best;
+  };
   for (const r of rows) {
     const text = r.raw.filter(Boolean);
     if (!r.oop || !text.length || isEmpty(r)) continue;
-    const place = byId.get(r.oop) || nearest(r)
-      || put({ id: r.oop, lat: r.lat, lon: r.lon, name: null, photo: false, maybe: !!r.lead, asks: [] });
+    let place = byId.get(r.oop) || nearest(r);
+    if (!place) {
+      place = put({ id: r.oop, lat: r.lat, lon: r.lon, name: null, photo: false, maybe: !!r.lead, asks: [] });
+      const old = oldNearest(r);
+      if (old) oldStation.set(place, old.id);
+    }
     place.name = place.name || r.name || (r.lead && r.lead.place) || r.city || null;
     place.asks.push({ id: r.oop, text, tasks: r.tasks || [], lead: !!r.lead, osm: r.el || null });
   }
@@ -204,13 +222,41 @@ export function resume(places, { ids, mode }) {
   if (!Object.hasOwn(MODES, mode)) throw new RangeError('mode');
   const m = MODES[mode];
   const byId = new Map(places.map((p) => [p.id, p]));
-  const found = ids.map((id) => byId.get(id)).filter(Boolean);
+  const legacy = new Map();
+  for (const p of places) {
+    const id = oldStation.get(p);
+    if (id) legacy.set(id, [...(legacy.get(id) || []), p]);
+  }
+  const found = [];
+  const seen = new Set();
+  let gone = 0;
+  for (const id of ids) {
+    const p = byId.get(id);
+    const extra = legacy.get(id) || [];
+    if (!p && !extra.length) { gone++; continue; }
+    if (p && !seen.has(p.id)) {
+      seen.add(p.id);
+      const asks = [...p.asks];
+      for (const q of extra) {
+        if (seen.has(q.id)) continue;
+        seen.add(q.id);
+        for (const a of q.asks) if (!asks.some((x) => x.id === a.id)) asks.push(a);
+      }
+      found.push(asks.length === p.asks.length ? p : { ...p, asks });
+    } else {
+      for (const q of extra) {
+        if (seen.has(q.id)) continue;
+        seen.add(q.id);
+        found.push(q);
+      }
+    }
+  }
   const stops = found.map((p, i) => {
     const legKm = i ? kmBetween(found[i - 1], p) * m.detour : null;
     return { ...p, legKm, legMinutes: i ? (legKm / m.kmh(legKm)) * 60 : null, stopMinutes: m.stop + (p.asks.length ? m.ask : 0) };
   });
   return {
-    stops, gone: ids.length - found.length,
+    stops, gone,
     km: null, minutes: null, travelMinutes: null, backKm: null, backMinutes: null,
   };
 }
