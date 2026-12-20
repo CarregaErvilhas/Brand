@@ -76,11 +76,31 @@ test('resume: an old shared link still finds a question now at its own stop', ()
   ]);
   const onlyAsk = resume(missions({ sites: [site('HUB-w1', 0, 0, 1)] }, ask), { ids: ['HUB-w1'], mode: 'foot' });
   assert.deepEqual([onlyAsk.gone, onlyAsk.stops.map((s) => [s.id, s.photo, s.asks.map((a) => a.id)])], [
-    0, [['EDP-PRT-00009', false, ['EDP-PRT-00009']]],
+    0, [['HUB-w1', false, ['EDP-PRT-00009']]],
   ]);
-  // A link that names both does not repeat the question.
-  const both = resume(missions({ sites: [site('HUB-w1', 0, 0, 0)] }, ask), { ids: ['HUB-w1', 'EDP-PRT-00009'], mode: 'foot' });
-  assert.deepEqual(both.stops.map((s) => s.id), ['HUB-w1']);
+  // A link that names both keeps them apart in either order, so a mark on the
+  // station is not a mark on the question.
+  for (const ids of [['HUB-w1', 'EDP-PRT-00009'], ['EDP-PRT-00009', 'HUB-w1']]) {
+    const both = resume(missions({ sites: [site('HUB-w1', 0, 0, 0)] }, ask), { ids, mode: 'foot' });
+    assert.deepEqual(both.stops.map((s) => [s.id, s.photo, s.asks.map((a) => a.id)]).sort(), [
+      ['EDP-PRT-00009', false, ['EDP-PRT-00009']],
+      ['HUB-w1', true, []],
+    ]);
+  }
+});
+
+test('resume: a full 24-stop link with a vanished station stays writable', () => {
+  // 24 stations in a line, the first gone from the missions; two questions
+  // 33 m on either side of it used to share that station id.
+  const sites = Array.from({ length: 24 }, (_, i) => site(`HUB-${i}`, i, 0, i ? 0 : 1));
+  const rows = [row('EDP-PRT-00009', -0.3, 0), row('EDP-PRT-00010', 0.3, 0)];
+  const list = missions({ sites }, { rows });
+  const ids = Array.from({ length: 24 }, (_, i) => `HUB-${i}`);
+  const t = resume(list, { ids, mode: 'foot' });
+  assert.equal(t.stops.length, LIMITS.stops);
+  const first = t.stops.find((s) => s.id === 'HUB-0');
+  assert.deepEqual(first.asks.map((a) => a.id), ['EDP-PRT-00009', 'EDP-PRT-00010']);
+  assert.doesNotThrow(() => encodeTrip('foot', t.stops));
 });
 
 test('missions: a question on a station with a photo is not moved to a place next to it', () => {
