@@ -24,6 +24,7 @@ In European Portuguese, like the sites:
 | `license-bar.js`, `license-bar.css` | Optional non-persistent commercial-licensing notice bar. Appears once (or up to `data-max-views` times) below `<header>` (or inside `[data-license-slot]`), then stores `oce.license.ack` in `localStorage` with a 90-day TTL | `ceme` and `nap` |
 | `fonts/nunito-latin.woff2`, `fonts/OFL-Nunito.txt` | Nunito, latin subset, with its licence | The sites set in Nunito |
 | `brindes/` | Keychains made from four mascots: `build.py` and the SVG, STL and 3MF files it writes. How to change them is in [`brindes/AGENTS.md`](brindes/AGENTS.md) | No site: for print shops |
+| `.claude/skills/publish-site/` | Agent skill and checker for getting a site found by search engines and AI assistants: what to fix, and how to submit it | Maintainers and agents working in this repo |
 | `SHA256SUMS` | sha256 of every file above that a site serves | `check.py` |
 | `check.py` | Checks the kit, or a site's copy of it | CI here and in each site |
 
