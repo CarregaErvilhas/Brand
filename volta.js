@@ -118,7 +118,7 @@ export function missions(sites, confirm) {
     if (!place) {
       place = put({ id: r.oop, lat: r.lat, lon: r.lon, name: null, photo: false, maybe: !!r.lead, asks: [] });
       const old = oldNearest(r);
-      if (old) oldStation.set(place, old.id);
+      if (old) oldStation.set(place, { id: old.id, lat: old.lat, lon: old.lon, name: old.name, maybe: old.maybe });
     }
     place.name = place.name || r.name || (r.lead && r.lead.place) || r.city || null;
     place.asks.push({ id: r.oop, text, tasks: r.tasks || [], lead: !!r.lead, osm: r.el || null });
@@ -224,31 +224,45 @@ export function resume(places, { ids, mode }) {
   const byId = new Map(places.map((p) => [p.id, p]));
   const legacy = new Map();
   for (const p of places) {
-    const id = oldStation.get(p);
-    if (id) legacy.set(id, [...(legacy.get(id) || []), p]);
+    const station = oldStation.get(p);
+    if (!station) continue;
+    const entry = legacy.get(station.id) || { station, places: [] };
+    entry.places.push(p);
+    legacy.set(station.id, entry);
   }
+  const wanted = new Set(ids);
   const found = [];
   const seen = new Set();
   let gone = 0;
   for (const id of ids) {
+    if (seen.has(id)) continue;
     const p = byId.get(id);
-    const extra = legacy.get(id) || [];
-    if (!p && !extra.length) { gone++; continue; }
-    if (p && !seen.has(p.id)) {
+    const old = legacy.get(id);
+    if (p) {
       seen.add(p.id);
       const asks = [...p.asks];
-      for (const q of extra) {
-        if (seen.has(q.id)) continue;
+      // Questions named explicitly in the link are their own stops; only
+      // recover the ones an older link lost when it named the station alone.
+      for (const q of old ? old.places : []) {
+        if (wanted.has(q.id) || seen.has(q.id)) continue;
         seen.add(q.id);
         for (const a of q.asks) if (!asks.some((x) => x.id === a.id)) asks.push(a);
       }
       found.push(asks.length === p.asks.length ? p : { ...p, asks });
-    } else {
-      for (const q of extra) {
-        if (seen.has(q.id)) continue;
+    } else if (old && old.places.some((q) => !wanted.has(q.id))) {
+      // The station is gone: one stop with the station's id keeps the old
+      // link writable (24 stops at most) and still resolves after a reload.
+      seen.add(id);
+      const asks = [];
+      for (const q of old.places) {
+        if (wanted.has(q.id) || seen.has(q.id)) continue;
         seen.add(q.id);
-        found.push(q);
+        for (const a of q.asks) if (!asks.some((x) => x.id === a.id)) asks.push(a);
       }
+      const s = old.station;
+      found.push({ id, lat: s.lat, lon: s.lon, name: s.name, photo: false, maybe: !!s.maybe, asks });
+    } else {
+      gone++;
     }
   }
   const stops = found.map((p, i) => {
