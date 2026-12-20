@@ -66,6 +66,23 @@ test('missions: a question stays on its stop when the photo arrives', () => {
   assert.equal(resume(missions({ sites: [site('HUB-w1', 0, 0, 1)] }, { rows: [] }), trip).gone, 1);
 });
 
+test('resume: an old shared link still finds a question now at its own stop', () => {
+  // 33 m away: the question keeps its own stop, but links from the old 60 m
+  // rule name HUB-w1 and must not lose it.
+  const ask = { rows: [row('EDP-PRT-00009', 0.3, 0)] };
+  const withPhoto = resume(missions({ sites: [site('HUB-w1', 0, 0, 0)] }, ask), { ids: ['HUB-w1'], mode: 'foot' });
+  assert.deepEqual([withPhoto.gone, withPhoto.stops.map((s) => [s.id, s.photo, s.asks.map((a) => a.id)])], [
+    0, [['HUB-w1', true, ['EDP-PRT-00009']]],
+  ]);
+  const onlyAsk = resume(missions({ sites: [site('HUB-w1', 0, 0, 1)] }, ask), { ids: ['HUB-w1'], mode: 'foot' });
+  assert.deepEqual([onlyAsk.gone, onlyAsk.stops.map((s) => [s.id, s.photo, s.asks.map((a) => a.id)])], [
+    0, [['EDP-PRT-00009', false, ['EDP-PRT-00009']]],
+  ]);
+  // A link that names both does not repeat the question.
+  const both = resume(missions({ sites: [site('HUB-w1', 0, 0, 0)] }, ask), { ids: ['HUB-w1', 'EDP-PRT-00009'], mode: 'foot' });
+  assert.deepEqual(both.stops.map((s) => s.id), ['HUB-w1']);
+});
+
 test('missions: a question on a station with a photo is not moved to a place next to it', () => {
   const list = missions({ sites: [site('CNF-1', 0.1, 0, 0, 'unconfirmed'), site('EDP-PRT-00001', 0, 0, 1)] }, { rows: [row('EDP-PRT-00001', 0, 0)] });
   assert.deepEqual(list.map((p) => [p.id, p.asks.map((a) => a.id)]), [['CNF-1', []], ['EDP-PRT-00001', ['EDP-PRT-00001']]]);

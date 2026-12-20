@@ -21,8 +21,8 @@ const T = {
   pt: {
     start: 'De onde sais?', here: 'Usar a minha localiza\u00e7\u00e3o', locating: '\u00c0 procura da tua localiza\u00e7\u00e3o\u2026', hereOk: 'Sais de onde est\u00e1s.',
     or: 'Ou escreve coordenadas, ou cola uma liga\u00e7\u00e3o do Google Maps', orPlace: 'Ou escreve uma terra, uma morada ou coordenadas',
-    private: 'O ponto de partida fica no teu telem\u00f3vel: n\u00e3o o guardamos nem vai na liga\u00e7\u00e3o que partilhares. S\u00f3 o Google Maps o recebe, se abrires l\u00e1 a volta toda.',
-    privateGeo: 'A tua localiza\u00e7\u00e3o fica no teu telem\u00f3vel. S\u00f3 o Google Maps a recebe, se abrires l\u00e1 a volta toda. Se escreveres uma terra ou morada, \u00e9 o OpenStreetMap que a procura.',
+    private: 'O ponto de partida fica no teu telem\u00f3vel: n\u00e3o o guardamos nem vai na liga\u00e7\u00e3o que partilhares. S\u00f3 a app de mapas que escolheres o recebe, se abrires l\u00e1 a volta toda ou o caminho de volta.',
+    privateGeo: 'A tua localiza\u00e7\u00e3o fica no teu telem\u00f3vel. S\u00f3 a app de mapas que escolheres a recebe, se abrires l\u00e1 a volta toda ou o caminho de volta. Se escreveres uma terra ou morada, \u00e9 o OpenStreetMap que a procura.',
     how: 'Como vais?', foot: 'A p\u00e9', micro: 'Micro mobilidade', car: 'Motorizado', time: 'Quanto tempo tens?', km: 'M\u00e1ximo de quil\u00f3metros',
     go: 'Jogar', limit: 'Limitar os quil\u00f3metros', planning: 'A preparar\u2026',
     eStart: 'Diz de onde sais: usa a tua localiza\u00e7\u00e3o ou escreve um s\u00edtio.', eFound: 'N\u00e3o encontr\u00e1mos esse s\u00edtio. Tenta outro nome, ou coordenadas.',
@@ -48,8 +48,8 @@ const T = {
   en: {
     start: 'Where do you start?', here: 'Use my location', locating: 'Looking for your location\u2026', hereOk: 'You start from where you are.',
     or: 'Or type coordinates, or paste a Google Maps link', orPlace: 'Or type a town, an address or coordinates',
-    private: 'Your starting point stays on your phone: we do not store it and it is not in the link you share. Only Google Maps gets it, if you open the whole trip there.',
-    privateGeo: 'Your location stays on your phone. Only Google Maps gets it, if you open the whole trip there. If you type a town or address, OpenStreetMap looks it up.',
+    private: 'Your starting point stays on your phone: we do not store it and it is not in the link you share. Only the maps app you choose gets it, if you open the whole trip or the way back there.',
+    privateGeo: 'Your location stays on your phone. Only the maps app you choose gets it, if you open the whole trip or the way back there. If you type a town or address, OpenStreetMap looks it up.',
     how: 'How are you going?', foot: 'On foot', micro: 'Micro mobility', car: 'Motorised', time: 'How long have you got?', km: 'Maximum kilometres',
     go: 'Play', limit: 'Limit the kilometres', planning: 'Preparing\u2026',
     eStart: 'Say where you start: use your location or type a place.', eFound: 'We could not find that place. Try another name, or coordinates.',
