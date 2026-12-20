@@ -14,7 +14,7 @@ test('missions: places without a photo, and questions on the place they are abou
   const list = missions(
     { sites: [site('HUB-w1', 0, 0), site('EDP-PRT-00001', 10, 0, 1), site('OSM-n2', 20, 0, 0, 'unconfirmed')] },
     { rows: [
-      row('EDP-PRT-00009', 0.3, 0), // another id, about 33 m from HUB-w1
+      row('EDP-PRT-00009', 0.03, 0), // another id, about 3 m from HUB-w1
       row('OSM-n2', 20, 0),
       row('EDP-PRT-00001', 10, 0), // has a photo, still has a question
       row('CNF-1', 30, 0, { lead: { found: 'empty' } }),
@@ -34,6 +34,22 @@ test('missions: places without a photo, and questions on the place they are abou
   assert.deepEqual(missions(null, null), []);
 });
 
+test('missions: a question only moves to a nearby place when it is clearly the same one', () => {
+  // 33 m away: another charger can be there, so it keeps its own stop.
+  const far = missions({ sites: [site('HUB-w1', 0, 0)] }, { rows: [row('EDP-PRT-00009', 0.3, 0)] });
+  assert.deepEqual(far.map((p) => [p.id, p.asks.map((a) => a.id)]), [['HUB-w1', []], ['EDP-PRT-00009', ['EDP-PRT-00009']]]);
+  // Between two places 11 m apart, nearly the same distance to both: neither.
+  const between = missions({ sites: [site('HUB-w1', 0, 0), site('HUB-w2', 0.1, 0)] }, { rows: [row('EDP-PRT-00009', 0.05, 0)] });
+  assert.deepEqual(between.map((p) => [p.id, p.asks.map((a) => a.id)]), [
+    ['HUB-w1', []], ['HUB-w2', []], ['EDP-PRT-00009', ['EDP-PRT-00009']],
+  ]);
+  // 2 m from one and 4 m from another: clearly the first.
+  const near = missions({ sites: [site('HUB-w1', 0, 0), site('HUB-w2', 0.054, 0)] }, { rows: [row('EDP-PRT-00009', 0.018, 0)] });
+  assert.deepEqual(near.map((p) => [p.id, p.asks.map((a) => a.id)]), [
+    ['HUB-w1', ['EDP-PRT-00009']], ['HUB-w2', []],
+  ]);
+});
+
 test('missions: a place found empty is not visited again, unless it is a station', () => {
   const rows = ['CNF-1', 'EDP-PRT-00001'].map((id, i) => row(id, 10 * i, 0, { lead: { found: 'empty' } }));
   const list = missions({ sites: [site('CNF-1', 0, 0, 0, 'unconfirmed'), site('EDP-PRT-00001', 10, 0)] }, { rows });
@@ -41,7 +57,7 @@ test('missions: a place found empty is not visited again, unless it is a station
 });
 
 test('missions: a question stays on its stop when the photo arrives', () => {
-  const ask = { rows: [row('EDP-PRT-00009', 0.3, 0)] };
+  const ask = { rows: [row('EDP-PRT-00009', 0.03, 0)] };
   const trip = { ids: ['HUB-w1'], mode: 'foot' };
   for (const photo of [0, 1]) {
     const t = resume(missions({ sites: [site('HUB-w1', 0, 0, photo)] }, ask), trip);
@@ -140,6 +156,10 @@ test('the share link carries the stops and not the start', () => {
   assert.deepEqual(decodeTrip('#' + hash), { mode: 'foot', ids: ['HUB-w1', 'OSM-n2'] });
   assert.deepEqual(decodeTrip('#v1=micro;HUB-w1'), { mode: 'micro', ids: ['HUB-w1'] });
   for (const bad of ['', null, '#v1=boat;HUB-w1', '#v1=car;', '#v1=car;<script>', '#x']) assert.equal(decodeTrip(bad), null);
+  for (const [mode, stops] of [
+    ['boat', [{ id: 'HUB-w1' }]], ['car', []], ['car', [{ id: 'x' }]], ['car', [{ id: '<b>' }]],
+    ['car', Array.from({ length: LIMITS.stops + 1 }, (_, i) => ({ id: `EDP-PRT-${i}` }))],
+  ]) assert.throws(() => encodeTrip(mode, stops), RangeError);
 });
 
 test('kmBetween: Porto to Lisbon', () => {
@@ -153,7 +173,9 @@ test('resume: the stops still open, in order, without a start', () => {
   assert.equal(t.gone, 1);
   assert.equal(t.stops[0].legKm, null);
   assert.ok(t.stops[1].legKm > 0.3);
+  assert.deepEqual([t.km, t.minutes, t.backKm, t.backMinutes], [null, null, null, null]);
   assert.equal(new URL(routeLinks(null, t.stops, 'foot')[0]).searchParams.get('destination'), `${list[0].lat},${list[0].lon}`);
+  for (const mode of ['boat', 'constructor', null]) assert.throws(() => resume(list, { ids: ['EDP-PRT-00001'], mode }), RangeError);
 });
 
 test('readPoint: decimals, decimal commas and Google Maps links, never a name', () => {
