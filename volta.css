@@ -71,6 +71,8 @@
 .volta-stops > .volta-past::before { border-inline-start-style: solid; border-color: var(--v-accent); }
 .volta-stops > li:first-child::before { inset-block-start: 1rem; }
 .volta-stops > li:last-child::before { inset-block-end: auto; height: 2.5rem; }
+/* The last line reaches the diamond of the way back, under its leg. */
+.volta-stops > li.volta-end:last-child::before { height: 3.6rem; }
 .volta-leg { grid-column: 2; padding-block: .5rem; color: var(--v-muted); font-size: .9375rem; font-variant-numeric: tabular-nums; }
 .volta-end > p:last-child { position: relative; grid-column: 2; padding-block: .35rem; font-weight: 700; }
 .volta-end > p:last-child::before {
