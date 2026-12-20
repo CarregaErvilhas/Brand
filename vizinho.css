@@ -488,6 +488,7 @@
  * ========================================================================= */
 .viz-inline {
   container: viz-inline / inline-size;
+  inline-size: 100%;
   max-inline-size: 760px;
   margin: 24px auto;
   padding-inline: 16px;
