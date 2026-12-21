@@ -63,6 +63,9 @@ class NoIndex(unittest.TestCase):
     def test_header_scope(self):
         for value, expected in (("noindex", True), ("googlebot: nofollow, noindex", True), ("otherbot: noindex, nofollow", False),
                                 ("max-image-preview: none", False), ("googlebot: max-image-preview: none", False),
+                                ("unavailable_after: Wed, 25 Jun 2031 15:00:00 GMT, noindex", True),
+                                ("unavailable_after: Wed, 25 Jun 2031 15:00:00 GMT", False),
+                                ("otherbot: unavailable_after: Wed, 25 Jun 2031 15:00:00 GMT, noindex", False),
                                 ("unavailable_after: 25 Jun 2030 15:00:00 PST", False)):
             self.assertEqual(cs.noindex(headers(value), cs.Head("")), expected, value)
 
@@ -74,6 +77,8 @@ class HtmlHead(unittest.TestCase):
 
     def test_first_base_counts(self):
         self.assertEqual(cs.Head('<base href="/"><base href="/x/">').base, "/")
+        self.assertEqual(cs.Head('<base href=""><base href="/">').base, "")
+        self.assertEqual(cs.Head('<base target="_blank"><base href="/">').base, "/")
 
 
 if __name__ == "__main__":

@@ -65,7 +65,7 @@ def get(url):
 class Head(HTMLParser):
     def __init__(self, text):
         super().__init__()
-        self.lang, self.title, self.canonical, self.base = "", "", "", ""
+        self.lang, self.title, self.canonical, self.base = "", "", "", None
         self.meta, self.hreflang, self.jsonld, self.robots = {}, set(), [], []
         self._in = None
         self.feed(text)
@@ -76,8 +76,8 @@ class Head(HTMLParser):
             self.lang = a.get("lang", "")
         elif tag == "title" and not self.title:
             self._in = "title"
-        elif tag == "base" and not self.base:
-            self.base = a.get("href", "")
+        elif tag == "base" and self.base is None and "href" in a:
+            self.base = a["href"]
         elif tag == "meta":
             key = (a.get("name") or a.get("property") or "").lower()
             self.meta.setdefault(key, a.get("content", ""))
@@ -116,7 +116,8 @@ def noindex(headers, head):
         agent = ""
         for item in rule.lower().split(","):
             name, colon, value = (x.strip() for x in item.partition(":"))
-            if colon and name not in VALUED:
+            # The rest of a date ("wed, 25 jun 2031 15:00:00 gmt") has a colon too, but is no crawler.
+            if colon and name not in VALUED and re.fullmatch(r"[a-z][a-z0-9_-]*", name):
                 agent = name
                 name, colon, value = (x.strip() for x in value.partition(":"))
             if not colon and name in ("noindex", "none") and (not agent or agent in crawlers):
@@ -260,7 +261,7 @@ def check_page(url, images, bilingual):
         bad.append("no description")
     elif len(desc) > 160:
         look.append(f"description has {len(desc)} characters (160)")
-    if not h.canonical or urljoin(urljoin(url, h.base), h.canonical) != url:
+    if not h.canonical or urljoin(urljoin(url, h.base or ""), h.canonical) != url:
         bad.append(f"canonical is {h.canonical or 'missing'}")
     if bilingual and (not {"en", "x-default"} <= h.hreflang or not h.hreflang & {"pt", "pt-pt"}):
         look.append("hreflang lacks pt, en or x-default")
