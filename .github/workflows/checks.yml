@@ -14,3 +14,4 @@ jobs:
           persist-credentials: false
       - run: python3 check.py
       - run: node --test test/*.test.mjs
+      - run: python3 test/check_site_test.py

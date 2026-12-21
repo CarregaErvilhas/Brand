@@ -7,14 +7,16 @@ Reads public pages only and submits nothing. Exits 1 if any check fails.
 Stdlib only.
 """
 import argparse
+import http.client
 import json
 import re
+import string
 import sys
 import urllib.error
 import urllib.request
 import xml.etree.ElementTree as ET
 from html.parser import HTMLParser
-from urllib.parse import unquote, urljoin, urlsplit
+from urllib.parse import quote, urljoin, urlsplit
 
 AGENT = "Mozilla/5.0 (compatible; site-check)"
 # Search crawlers and the fetchers assistants use to read a page. Training
@@ -26,6 +28,9 @@ INDEXNOW_KEY = "5162276ff8f52857dee877725610e84e"
 SM = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
 XL = "{http://www.w3.org/1999/xhtml}link"
 MAX_BYTES = 20_000_000
+UNRESERVED = string.ascii_letters + string.digits + "-._~"
+# Robots directives with a value after a colon; any other "name:" is a crawler's.
+VALUED = ("max-snippet", "max-image-preview", "max-video-preview", "unavailable_after")
 
 failures = 0
 
@@ -50,9 +55,9 @@ def get(url):
     except urllib.error.HTTPError as e:
         try:
             return e.code, e.headers, e.read(MAX_BYTES), e.url
-        except OSError:
+        except (OSError, http.client.HTTPException):
             return e.code, e.headers, b"", e.url
-    except OSError as e:
+    except (OSError, http.client.HTTPException) as e:
         print(f"      {url}: {e}", file=sys.stderr)
         return 0, {}, b"", url
 
@@ -60,7 +65,7 @@ def get(url):
 class Head(HTMLParser):
     def __init__(self, text):
         super().__init__()
-        self.lang, self.title, self.canonical = "", "", ""
+        self.lang, self.title, self.canonical, self.base = "", "", "", ""
         self.meta, self.hreflang, self.jsonld, self.robots = {}, set(), [], []
         self._in = None
         self.feed(text)
@@ -71,6 +76,8 @@ class Head(HTMLParser):
             self.lang = a.get("lang", "")
         elif tag == "title" and not self.title:
             self._in = "title"
+        elif tag == "base" and not self.base:
+            self.base = a.get("href", "")
         elif tag == "meta":
             key = (a.get("name") or a.get("property") or "").lower()
             self.meta.setdefault(key, a.get("content", ""))
@@ -80,7 +87,7 @@ class Head(HTMLParser):
             rel = a.get("rel", "").lower().split()
             if "canonical" in rel:
                 self.canonical = a.get("href", "")
-            if "alternate" in rel and a.get("hreflang"):
+            if "alternate" in rel and a.get("hreflang") and a.get("href"):
                 self.hreflang.add(a["hreflang"].lower())
         elif tag == "script" and a.get("type", "").lower() == "application/ld+json":
             self._in = "jsonld"
@@ -98,10 +105,50 @@ class Head(HTMLParser):
 
 
 def noindex(headers, head):
-    """True if any robots meta tag (generic or Google/Bing) or X-Robots-Tag header excludes the page."""
-    rules = head.robots + [(headers.get_all("X-Robots-Tag") if hasattr(headers, "get_all") else None) or []][0]
-    words = {w.strip().split(":")[-1].strip() for r in rules for w in r.lower().split(",")}
-    return bool(words & {"noindex", "none"})
+    """True if a robots meta tag or X-Robots-Tag header keeps the page out of search.
+
+    A header may name the crawler it is for ("googlebot: noindex"), and some
+    directives take a value ("max-image-preview: none") that isn't about indexing.
+    """
+    sent = headers.get_all("X-Robots-Tag") if hasattr(headers, "get_all") else None
+    crawlers = {b.lower() for b in BOTS}
+    for rule in head.robots + (sent or []):
+        agent = ""
+        for item in rule.lower().split(","):
+            name, colon, value = (x.strip() for x in item.partition(":"))
+            if colon and name not in VALUED:
+                agent = name
+                name, colon, value = (x.strip() for x in value.partition(":"))
+            if not colon and name in ("noindex", "none") and (not agent or agent in crawlers):
+                return True
+    return False
+
+
+def normalise(path):
+    """A path or rule with its percent-encoding in one form, so both sides compare equal (RFC 9309, 2.2.2)."""
+    def fix(m):
+        c = chr(int(m[1], 16))
+        return c if c in UNRESERVED else m[0].upper()
+    return re.sub(r"%([0-9A-Fa-f]{2})", fix, quote(path, safe=string.punctuation))
+
+
+def matches(pattern, path):
+    """robots.txt path match with * and a final $, in linear steps: a regex could backtrack for ever."""
+    end = pattern.endswith("$")
+    first, *rest = (pattern[:-1] if end else pattern).split("*")
+    if not path.startswith(first):
+        return False
+    pos = len(first)
+    if not rest:
+        return not end or pos == len(path)
+    for part in rest[:-1]:
+        pos = path.find(part, pos)
+        if pos < 0:
+            return False
+        pos += len(part)
+    if end:
+        return path.endswith(rest[-1]) and len(path) - len(rest[-1]) >= pos
+    return path.find(rest[-1], pos) >= 0
 
 
 class Robots:
@@ -118,13 +165,14 @@ class Robots:
                 if rules is not None:
                     agents, rules = [], None
                 agents.append(value.lower())
+                self.groups.setdefault(value.lower(), [])
             elif field in ("allow", "disallow") and agents:
                 if rules is None:
                     rules = []
                     for a in agents:
-                        self.groups.setdefault(a, []).append(rules)
+                        self.groups[a].append(rules)
                 if value:
-                    rules.append((field == "allow", value))
+                    rules.append((field == "allow", normalise(value)))
 
     def allowed(self, bot, path):
         bot = bot.lower()
@@ -133,8 +181,7 @@ class Robots:
         best = (-1, True)
         for rules in self.groups.get(key, []):
             for allow, pattern in rules:
-                rx = "".join(".*" if c == "*" else re.escape(c) for c in pattern.rstrip("$"))
-                if re.match(rx + ("$" if pattern.endswith("$") else ""), path):
+                if matches(pattern, path):
                     best = max(best, (len(pattern), allow))
         return best[1]
 
@@ -144,7 +191,7 @@ def check_robots(base):
     status, _, body, _ = get(base + "robots.txt")
     if not check(status == 200, "robots.txt is served"):
         return None
-    text = body.decode("utf-8", "replace")
+    text = body.decode("utf-8-sig", "replace")
     robots = Robots(text)
     blocked = [b for b in BOTS if not robots.allowed(b, "/")]
     check(not blocked, "robots.txt lets search and assistant crawlers in" + (f" (blocked: {', '.join(blocked)})" if blocked else ""))
@@ -155,8 +202,11 @@ def check_robots(base):
 
 def check_crawlable(robots, urls):
     """Every sitemap URL must be open to every crawler in BOTS."""
-    blocked = [(u, b) for u in urls for b in BOTS
-               if not robots.allowed(b, unquote(urlsplit(u).path or "/") + (f"?{urlsplit(u).query}" if urlsplit(u).query else ""))]
+    blocked = []
+    for u in urls:
+        parts = urlsplit(u)
+        path = normalise((parts.path or "/") + (f"?{parts.query}" if parts.query else ""))
+        blocked += [(u, b) for b in BOTS if not robots.allowed(b, path)]
     check(not blocked, "robots.txt allows every sitemap URL" + (f" ({blocked[0][1]} can't read {blocked[0][0]}, {len(blocked)} in all)" if blocked else ""))
 
 
@@ -179,7 +229,7 @@ def read_sitemap(base):
             for u in root.findall(f"{SM}url"):
                 loc = (u.findtext(f"{SM}loc") or "").strip()
                 urls.append(loc)
-                langs[loc] = {(x.get("hreflang") or "").lower() for x in u.findall(XL)}
+                langs[loc] = {(x.get("hreflang") or "").lower() for x in u.findall(XL) if x.get("href")}
                 dated = dated and u.find(f"{SM}lastmod") is not None
         queue = [c for c in children if c.startswith(base)]
     check(bool(urls), f"sitemap.xml lists pages ({len(urls)})")
@@ -210,7 +260,7 @@ def check_page(url, images, bilingual):
         bad.append("no description")
     elif len(desc) > 160:
         look.append(f"description has {len(desc)} characters (160)")
-    if not h.canonical or urljoin(url, h.canonical) != url:
+    if not h.canonical or urljoin(urljoin(url, h.base), h.canonical) != url:
         bad.append(f"canonical is {h.canonical or 'missing'}")
     if bilingual and (not {"en", "x-default"} <= h.hreflang or not h.hreflang & {"pt", "pt-pt"}):
         look.append("hreflang lacks pt, en or x-default")
@@ -238,7 +288,10 @@ def check_page(url, images, bilingual):
             elif isinstance(item, dict):
                 entities.append(item)
                 stack += [v for v in item.values() if isinstance(v, (dict, list))]
-    publisher = any(isinstance(e.get("publisher"), dict) and e["publisher"].get("name") == "O Carro Elétrico" for e in entities)
+    # A publisher is written in place or points to another entity by @id.
+    group = {e.get("@id") for e in entities if e.get("name") == "O Carro Elétrico"} - {None}
+    publishers = [e["publisher"] for e in entities if isinstance(e.get("publisher"), dict)]
+    publisher = any(p.get("name") == "O Carro Elétrico" or p.get("@id") in group for p in publishers)
     if h.jsonld and not publisher:
         look.append("JSON-LD lacks the group as publisher (DESIGN.md)")
     for b in bad:
@@ -279,9 +332,9 @@ def main():
         check_crawlable(robots, urls)
     check_rest(base, args.indexnow_key)
     images = set()
-    homes = [u for u in (base, base + "en/", base + "en") if u in urls] or [base]
+    homes = [u for u in (base, base + "pt/", base + "en/", base + "en") if u in urls] or [base]
     # hreflang only applies where the language is in the URL.
-    bilingual = len(homes) > 1
+    bilingual = any(u == base + "en" or u.startswith(base + "en/") for u in urls)
     if bilingual:
         lacking = [u for u in urls if not ({"en", "x-default"} <= langs.get(u, set()) and langs[u] & {"pt", "pt-pt"})]
         check(not lacking, "every sitemap URL has pt, en and x-default alternates" + (f" (not: {lacking[0]}, {len(lacking)} in all)" if lacking else ""), "WARN")
