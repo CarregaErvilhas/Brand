@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
-"""Check that a published site can be found by search engines and AI assistants.
+"""Check that published sites can be found by search engines and AI assistants.
 
-    check_site.py HOST [--max-pages N] [--indexnow-key KEY]
+    check_site.py [HOST ...] [--max-pages N] [--indexnow-key KEY]
+
+Without a host it checks every public site in group.json, all at once.
 
 Reads public pages only and submits nothing. Exits 1 if any check fails.
 Stdlib only.
@@ -11,11 +13,13 @@ import http.client
 import json
 import re
 import string
+import subprocess
 import sys
 import urllib.error
 import urllib.request
 import xml.etree.ElementTree as ET
 from html.parser import HTMLParser
+from pathlib import Path
 from urllib.parse import quote, urljoin, urlsplit
 
 AGENT = "Mozilla/5.0 (compatible; site-check)"
@@ -28,6 +32,8 @@ INDEXNOW_KEY = "5162276ff8f52857dee877725610e84e"
 SM = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
 XL = "{http://www.w3.org/1999/xhtml}link"
 MAX_BYTES = 20_000_000
+GROUP = Path(__file__).resolve().parents[3] / "group.json"
+NOT_OURS = ("pano",)  # Panoramax: that project's own web app, its pages aren't ours to change
 UNRESERVED = string.ascii_letters + string.digits + "-._~"
 # Robots directives with a value after a colon; any other "name:" is a crawler's.
 VALUED = ("max-snippet", "max-image-preview", "max-video-preview", "unavailable_after")
@@ -316,15 +322,40 @@ def check_rest(base, key):
         check(noindex(headers, h) and not h.canonical, "the 404 page is noindex and has no canonical", "WARN")
 
 
+def group_hosts():
+    """The hosts of the group's public sites, in page order."""
+    sites = json.loads(GROUP.read_text(encoding="utf-8"))["sites"]
+    return [s["host"] for s in sites if s.get("url") and not s["private"] and s["id"] not in NOT_OURS]
+
+
+def check_many(hosts, args):
+    """One process per host, so the sites run together and each report stays in one piece."""
+    options = ["--max-pages", str(args.max_pages), "--indexnow-key", args.indexnow_key]
+    runs = [(h, subprocess.Popen([sys.executable, __file__, *options, "--", h], text=True,
+                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT)) for h in hosts]
+    codes = []
+    for host, run in runs:
+        out, _ = run.communicate()
+        codes.append(run.returncode)
+        print(f"== {host}\n{out}")
+    return 1 if any(codes) else 0
+
+
 def main():
-    ap = argparse.ArgumentParser(description="Check that a published site can be found by search engines and assistants.")
-    ap.add_argument("host")
+    ap = argparse.ArgumentParser(description="Check that published sites can be found by search engines and assistants.")
+    ap.add_argument("host", nargs="*", help="default: every public site in group.json")
     ap.add_argument("--max-pages", type=int, default=12, help="pages of the sitemap to open (default: 12)")
     ap.add_argument("--indexnow-key", default=INDEXNOW_KEY)
     args = ap.parse_args()
-    host = urlsplit(args.host if "://" in args.host else "https://" + args.host).netloc.lower()
-    if not re.fullmatch(r"[a-z0-9-]+(\.[a-z0-9-]+)+", host):
-        ap.error(f"invalid host: {args.host}")
+    hosts = []
+    for given in args.host or group_hosts():
+        host = urlsplit(given if "://" in given else "https://" + given).netloc.lower()
+        if not re.fullmatch(r"[a-z0-9-]+(\.[a-z0-9-]+)+", host):
+            ap.error(f"invalid host: {given}")
+        hosts.append(host)
+    if len(hosts) > 1:
+        return check_many(hosts, args)
+    host = hosts[0]
     base = f"https://{host}/"
 
     robots = check_robots(base)

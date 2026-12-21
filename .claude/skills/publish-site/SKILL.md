@@ -12,10 +12,11 @@ The rules a site must meet are in `DESIGN.md` ("Encontrar e ler"). This skill ch
 From the root of this repo:
 
 ```sh
-python3 .claude/skills/publish-site/check_site.py cabosolto.ocarroeletrico.com
+python3 .claude/skills/publish-site/check_site.py          # every public site in group.json
+python3 .claude/skills/publish-site/check_site.py <host>   # one site, or several
 ```
 
-`FAIL` blocks indexing or breaks a rule. `WARN` needs a look: some sites have a reason. It only reads public pages, and opens at most 12 of the sitemap's (`--max-pages N`).
+The list of sites comes from `group.json`, so a new site is covered once it has its entry there. `FAIL` blocks indexing or breaks a rule. `WARN` needs a look: some sites have a reason. It only reads public pages, and opens at most 12 of the sitemap's (`--max-pages N`).
 
 ## 2. Fix what is missing
 

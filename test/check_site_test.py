@@ -70,6 +70,15 @@ class NoIndex(unittest.TestCase):
             self.assertEqual(cs.noindex(headers(value), cs.Head("")), expected, value)
 
 
+class GroupHosts(unittest.TestCase):
+    def test_public_sites_only(self):
+        hosts = cs.group_hosts()
+        self.assertIn("ocarroeletrico.com", hosts)
+        self.assertIn("cabosolto.ocarroeletrico.com", hosts)
+        self.assertNotIn("panoramax.ocarroeletrico.com", hosts)
+        self.assertNotIn("ohm-age.ocarroeletrico.com", hosts)
+
+
 class HtmlHead(unittest.TestCase):
     def test_alternates_need_a_target(self):
         h = cs.Head('<link rel="alternate" hreflang="en"><link rel="alternate" hreflang="pt-PT" href="/">')
