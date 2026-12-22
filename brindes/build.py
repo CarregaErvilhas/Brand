@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Build the keychains: svg/, stl/, 3mf/ and previsao.png, from ../grupo/*.svg and ../fonts.
+"""Build the keychains: svg/, stl/, 3mf/, previsao.png and previsao-3mf.png, from ../grupo/*.svg and ../fonts.
 
   uv run --python 3.13 --with-requirements requirements.txt python build.py [id ...]
 
-With ids (carro, ohmigo, nap, oop) only those are rebuilt; previsao.png needs all four.
+With ids (carro, ohmigo, nap, oop) only those are rebuilt; the two previews need all four.
 AGENTS.md, next to this file, explains how the drawings work and what to change for what.
 
 Units: a design is drawn in the mascot's own SVG units (y down); produce() scales it so
@@ -45,6 +45,26 @@ REAR, BODY, FEAT, TOP = 2.2, 2.4, 2.8, 3.0
 
 WHITE, YELLOW, GREEN, CABLE = '#ffffff', '#facc15', '#22c55e', '#334155'
 DOMAIN = 'ocarroeletrico.com'
+
+# ---------- colours of the 3MF ----------
+MAX_COLOURS = 9  # per keychain, plate and lettering included: what the print shop takes
+# drawn colour -> printed colour, for the mascots with more than that. Anything not listed prints as drawn.
+PRINT = {
+    'carro': {
+        '#ff7a59': '#ff6b4a',  # hands: as the body
+        '#1f2937': '#0f172a',  # tyres and microphone handle: as the pupils
+        '#1e293b': '#0f172a',  # hat band: as the pupils
+        '#334155': '#475569',  # hat brim and road: one grey with the crown
+        '#64748b': '#475569',  # microphone: the same grey
+        '#e8f6ff': '#ffffff',  # windscreen glint
+        '#fd6f6d': '#fb7185',  # cheeks: solid pink, the blended one vanishes on the body
+        '#7f1d1d': '#7a2614',  # inside of the mouth: as the plate
+    },
+    'ohmigo': {
+        '#cbd5e1': '#94a3b8',  # pin tips: as the pins
+        '#ca8a04': '#facc15',  # bolt outline: as the bolt
+    },
+}
 
 
 def levels(rear=(), feat=(), top=()):
@@ -357,9 +377,11 @@ def produce(mid):
     doc = svg(w, h, flat, (float(m[1]), float(m[2])) if m else (0, .5))
     (HERE / 'svg' / f'{name}.svg').write_text(doc, encoding='utf-8')
 
-    by = {}
+    same, by = {}, {}
     for g, c, _, z, t in design(for_3d=True)[0]:
-        g = place(mm(g))
+        same.setdefault((PRINT.get(mid, {}).get(c, c), z, t), []).append(g)
+    for (c, z, t), v in same.items():
+        g = place(mm(unary_union(v)))
         g = P(unary_union([p for p in polys(g.buffer(-.08).buffer(.08).simplify(.004)) if p.area > .12]))  # drop slivers
         if not g.is_empty:
             by.setdefault((c, t), []).append((g, z))
@@ -370,6 +392,9 @@ def produce(mid):
     # so a print shop can give it different settings from the body.
     parts = [('base_' + dark[1:], dark, mesh(union([extrude(plate, h, BASE)] + relief.pop((dark, False), []))))]
     parts += [(f'{"texto" if t else "cor"}_{c[1:]}', c, mesh(union(v))) for (c, t), v in relief.items()]
+    colours = {c for _, c, _ in parts}
+    assert len(colours) <= MAX_COLOURS, f'{mid}: {len(colours)} colours, the print shop takes {MAX_COLOURS}: merge some in PRINT'
+    printed = svg(w, h, [(P(plate), dark, None)] + [(g, c, None) for (c, _), v in by.items() for g, _ in v], (0, .5))
     stl, tmf = HERE / 'stl' / f'{name}_mm.stl', HERE / '3mf' / f'{name}.3mf'
     mesh(solid).export(stl)
     write_3mf(tmf, parts, name)
@@ -381,15 +406,15 @@ def produce(mid):
     assert all(g.is_volume for g in bodies.values()), f'{mid}: a 3MF body is not watertight'
     assert len(bodies) == len(parts), f'{mid}: the 3MF needs one object per part'
     size = ' x '.join(f'{v:.1f}' for v in t.extents)
-    return f'{name}: {size} mm, {len({c for _, c, _ in parts})} colours, watertight', doc, w
+    return f'{name}: {size} mm, {len(colours)} colours, watertight', doc, printed, w
 
 
-def preview(results):
+def preview(name, results):
     sheet = Image.new('RGB', (1640, 1760), '#eef2f6')
-    for n, (_, doc, w) in enumerate(results):
+    for n, (doc, w) in enumerate(results):
         im = Image.open(io.BytesIO(bytes(resvg_py.svg_to_bytes(svg_string=doc, width=round(w * 14), dpi=96)))).convert('RGBA')
         sheet.paste(im, ((n % 2) * 820 + (820 - im.width) // 2, (n // 2) * 880 + (880 - im.height) // 2), im)
-    sheet.save(HERE / 'previsao.png', optimize=True)
+    sheet.save(HERE / name, optimize=True)
 
 
 def main(ids):
@@ -400,10 +425,11 @@ def main(ids):
         (HERE / d).mkdir(exist_ok=True)
     with ProcessPoolExecutor(4) as pool:
         results = list(pool.map(produce, ids or DESIGNS))
-    for line, _, _ in results:
+    for line, *_ in results:
         print(line)
     if not ids:
-        preview(results)
+        preview('previsao.png', [(doc, w) for _, doc, _, w in results])
+        preview('previsao-3mf.png', [(printed, w) for _, _, printed, w in results])
 
 
 if __name__ == '__main__':
