@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Build the keychains: svg/, stl/, 3mf/, bambu/, previsao.png and previsao-3mf.png, from ../grupo/*.svg and ../fonts.
+"""Build the keychains: svg/, stl/, 3mf/, previsao.png and the print shop's folder, d3d/, from ../grupo/*.svg and ../fonts.
 
   uv run --python 3.13 --with-requirements requirements.txt python build.py [id ...]
 
-With ids (carro, ohmigo, nap, oop) only those are rebuilt; the two previews need all four.
+With ids (carro, ohmigo, nap, oop) only those are rebuilt; previsao.png and the sheet, table and guide in d3d/ need all four.
 AGENTS.md, next to this file, explains how the drawings work and what to change for what.
 
 Units: a design is drawn in the mascot's own SVG units (y down); produce() scales it so
@@ -34,6 +34,7 @@ from shapely.ops import unary_union
 
 HERE = Path(__file__).resolve().parent
 BRAND = HERE.parent
+SHOP = HERE / 'd3d'  # all the print shop needs, and nothing else
 
 # ---------- sizes, in mm ----------
 SIZE = 50.0      # longest side of the art, before the outline
@@ -49,66 +50,85 @@ DOMAIN = 'ocarroeletrico.com'
 
 # ---------- colours of the 3MF ----------
 MAX_COLOURS = 9  # per keychain, plate and lettering included: what the print shop takes
-# drawn colour -> printed colour, for the mascots with more than that. Anything not listed prints as drawn.
-PRINT = {
-    'carro': {
-        '#ff7a59': '#ff6b4a',  # hands: as the body
-        '#1f2937': '#0f172a',  # tyres and microphone handle: as the pupils
-        '#1e293b': '#0f172a',  # hat band: as the pupils
-        '#334155': '#475569',  # hat brim and road: one grey with the crown
-        '#64748b': '#475569',  # microphone: the same grey
-        '#e8f6ff': '#ffffff',  # windscreen glint
-        '#fd6f6d': '#fb7185',  # cheeks: solid pink, the blended one vanishes on the body
-        '#7f1d1d': '#7a2614',  # inside of the mouth: as the plate
-    },
-    'ohmigo': {
-        '#cbd5e1': '#94a3b8',  # pin tips: as the pins
-        '#ca8a04': '#facc15',  # bolt outline: as the bolt
-    },
+# The solid colours Bambu Lab sells of PLA Basic: name, as in its store -> (hex, code). The hex is the one Bambu Studio
+# gives each (resources/profiles/BBL/filament/filaments_color_codes.json in its repository).
+FILAMENTS = {
+    'Jade White': ('#ffffff', 10100), 'Black': ('#000000', 10101), 'Silver': ('#a6a9aa', 10102),
+    'Gray': ('#8e9089', 10103), 'Light Gray': ('#d1d3d5', 10104), 'Dark Gray': ('#545454', 10105),
+    'Red': ('#c12e1f', 10200), 'Beige': ('#f7e6de', 10201), 'Magenta': ('#ec008c', 10202), 'Pink': ('#f55a74', 10203),
+    'Hot Pink': ('#f5547c', 10204), 'Maroon Red': ('#9d2235', 10205), 'Orange': ('#ff6a13', 10300),
+    'Pumpkin Orange': ('#ff9016', 10301), 'Yellow': ('#f4ee2a', 10400), 'Gold': ('#e4bd68', 10401),
+    'Sunflower Yellow': ('#fec600', 10402), 'Bambu Green': ('#00ae42', 10501), 'Mistletoe Green': ('#3f8e43', 10502),
+    'Bright Green': ('#becf00', 10503), 'Blue': ('#0a2989', 10601), 'Blue Grey': ('#5b6579', 10602),
+    'Cyan': ('#0086d6', 10603), 'Cobalt Blue': ('#0056b8', 10604), 'Turquoise': ('#00b1b7', 10605),
+    'Purple': ('#5e43b7', 10700), 'Indigo Purple': ('#482960', 10701), 'Brown': ('#9d432c', 10800),
+    'Bronze': ('#847d48', 10801), 'Cocoa Brown': ('#6f5034', 10802),
 }
-# printed colour -> what it colours, for the print shop: the legend of previsao-3mf.png. The build stops if one is missing.
+# drawn colour -> filament. Only the filaments above can be printed, so most colours move to the closest one.
+SHARED = {'#ffffff': 'Jade White', '#0f172a': 'Black', '#facc15': 'Sunflower Yellow', '#fb7185': 'Pink', '#7f1d1d': 'Maroon Red'}
+PRINT = {
+    'carro': SHARED | {
+        '#7a2614': 'Brown', '#7f1d1d': 'Brown',  # plate, and the inside of the mouth with it
+        '#ff6b4a': 'Orange', '#ff7a59': 'Orange',  # body and hands
+        '#d24a2c': 'Red',
+        '#1f2937': 'Black', '#1e293b': 'Black',  # tyres and microphone handle, hat band
+        '#334155': 'Blue Grey', '#475569': 'Blue Grey', '#64748b': 'Blue Grey',  # hat brim and road, crown, microphone
+        '#cdeafe': 'Light Gray',  # windscreen: there is no light blue
+        '#e8f6ff': 'Jade White',  # its glint
+        '#fd6f6d': 'Pink',  # cheeks
+    },
+    'ohmigo': SHARED | {
+        '#14532d': 'Mistletoe Green',  # the darkest green there is
+        '#22c55e': 'Bambu Green', '#16a34a': 'Bambu Green',  # body and arms: the next green is the plate's
+        '#94a3b8': 'Silver', '#cbd5e1': 'Silver',  # pins and their tips
+        '#ca8a04': 'Sunflower Yellow',  # bolt outline: as the bolt
+    },
+    'nap': SHARED | {'#0b3b5c': 'Blue', '#0284c7': 'Cyan', '#7dd3fc': 'Light Gray', '#ca8a04': 'Pumpkin Orange'},
+    'oop': SHARED | {'#15201c': 'Black', '#f2b33d': 'Sunflower Yellow', '#fce3a6': 'Beige', '#e6e9ee': 'Light Gray', '#93aad6': 'Silver'},
+}
+# filament -> what it colours, for the print shop: d3d/referencia.png, cores-hex.csv and README.md. The build stops if one is missing.
 PARTS = {
     'carro': {
-        '#7a2614': 'base, contorno, argola e interior da boca',
-        '#ff6b4a': 'carroçaria, cabina e mãos',
-        '#d24a2c': 'braços, espelhos e para-choques',
-        '#ffffff': 'olhos, matrícula, reflexo do vidro e letras',
-        '#0f172a': 'pupilas, sorriso, pneus, fita do chapéu e pega do microfone',
-        '#475569': 'chapéu, estrada e cabeça do microfone',
-        '#facc15': 'raio da matrícula e traços da estrada',
-        '#cdeafe': 'para-brisas',
-        '#fb7185': 'bochechas',
+        'Brown': 'base, contorno, argola e interior da boca',
+        'Orange': 'carroçaria, cabina e mãos',
+        'Red': 'braços, espelhos e para-choques',
+        'Jade White': 'olhos, matrícula, reflexo do vidro e letras',
+        'Black': 'pupilas, sorriso, pneus, fita do chapéu e pega do microfone',
+        'Blue Grey': 'chapéu, estrada e cabeça do microfone',
+        'Sunflower Yellow': 'raio da matrícula e traços da estrada',
+        'Light Gray': 'para-brisas',
+        'Pink': 'bochechas',
     },
     'ohmigo': {
-        '#14532d': 'base, contorno e argola',
-        '#22c55e': 'corpo e mão',
-        '#16a34a': 'braços',
-        '#94a3b8': 'pinos',
-        '#0f172a': 'olhos, sorriso e cabo',
-        '#7f1d1d': 'interior da boca',
-        '#fb7185': 'bochechas',
-        '#facc15': 'raio e letras «ohmigo.»',
-        '#ffffff': 'brilho dos olhos e letras «ocarroeletrico.com»',
+        'Mistletoe Green': 'base, contorno e argola',
+        'Bambu Green': 'corpo, braços e mão',
+        'Silver': 'pinos',
+        'Black': 'olhos, sorriso e cabo',
+        'Maroon Red': 'interior da boca',
+        'Pink': 'bochechas',
+        'Sunflower Yellow': 'raio e letras «ohmigo.»',
+        'Jade White': 'brilho dos olhos e letras «ocarroeletrico.com»',
     },
     'nap': {
-        '#0b3b5c': 'base, contorno e argola',
-        '#0284c7': 'corpo',
-        '#7dd3fc': 'reflexo do corpo',
-        '#0f172a': 'olhos e sorriso',
-        '#7f1d1d': 'interior da boca',
-        '#facc15': 'raio e letras «postos.»',
-        '#ca8a04': 'contorno do raio',
-        '#ffffff': 'brilho dos olhos e letras «ocarroeletrico.com»',
+        'Blue': 'base, contorno e argola',
+        'Cyan': 'corpo',
+        'Light Gray': 'reflexo do corpo',
+        'Black': 'olhos e sorriso',
+        'Maroon Red': 'interior da boca',
+        'Sunflower Yellow': 'raio e letras «postos.»',
+        'Pumpkin Orange': 'contorno do raio',
+        'Jade White': 'brilho dos olhos e letras «ocarroeletrico.com»',
     },
     'oop': {
-        '#15201c': 'base, contorno, argola, cara e centro da lente',
-        '#f2b33d': 'corpo e letras «olhaoposto.»',
-        '#fce3a6': 'bochechas e os dois pontos de baixo',
-        '#e6e9ee': 'aro da lente',
-        '#93aad6': 'raios do flash e botão',
-        '#ffffff': 'flash, olhos, brilho da lente e letras «ocarroeletrico.com»',
+        'Black': 'base, contorno, argola, cara e centro da lente',
+        'Sunflower Yellow': 'corpo e letras «olhaoposto.»',
+        'Beige': 'bochechas e os dois pontos de baixo',
+        'Light Gray': 'aro da lente',
+        'Silver': 'raios do flash e botão',
+        'Jade White': 'flash, olhos, brilho da lente e letras «ocarroeletrico.com»',
     },
 }
+
 
 # ---------- the Bambu Studio project ----------
 # Preset names are Bambu Studio's own. version: the oldest that reads the project as it is; a newer one here would make
@@ -335,7 +355,6 @@ def oop(for_3d=False):
 
 
 DESIGNS = {'carro': (carro, 'o-carro-eletrico'), 'ohmigo': (ohmigo, 'ohmigo'), 'nap': (nap, 'postos-pt'), 'oop': (oop, 'pic')}
-TITLES = 'O Carro Elétrico', 'Ohmi', 'Postos PT', 'Pic'
 
 
 # ---------- SVG ----------
@@ -486,8 +505,10 @@ def produce(mid):
     (HERE / 'svg' / f'{name}.svg').write_text(doc, encoding='utf-8')
 
     same, by = {}, {}
+    printed_as = {c: FILAMENTS[f][0] for c, f in PRINT[mid].items()}
+    base = printed_as[dark]
     for g, c, _, z, t in design(for_3d=True)[0]:
-        same.setdefault((PRINT.get(mid, {}).get(c, c), z, t), []).append(g)
+        same.setdefault((printed_as[c], z, t), []).append(g)
     for (c, z, t), v in same.items():
         g = place(mm(unary_union(v)))
         g = P(unary_union([p for p in polys(g.buffer(-.08).buffer(.08).simplify(.004)) if p.area > .12]))  # drop slivers
@@ -496,18 +517,20 @@ def produce(mid):
     flatz = [x for v in by.values() for x in v]
     solid = union([extrude(plate, h, BASE)] + [extrude(unary_union([g for g, z in flatz if z >= q]).buffer(.004).intersection(plate), h, q) for q in sorted({z for _, z in flatz})])
     relief = {key: [extrude(g.intersection(plate), h, z - BASE).translate((0, 0, BASE)) for g, z in v] for key, v in by.items()}
-    # Art in the plate's own colour (Pic's face) joins the plate. The lettering is its own object per colour,
+    # Art in the plate's own colour (Pic's face, the car's mouth) joins the plate. The lettering is its own object per colour,
     # so a print shop can give it different settings from the body.
-    parts = [('base_' + dark[1:], dark, mesh(union([extrude(plate, h, BASE)] + relief.pop((dark, False), []))))]
+    parts = [('base_' + base[1:], base, mesh(union([extrude(plate, h, BASE)] + relief.pop((base, False), []))))]
     parts += [(f'{"texto" if t else "cor"}_{c[1:]}', c, mesh(union(v))) for (c, t), v in relief.items()]
     colours = list(dict.fromkeys(c for _, c, _ in parts))  # in this order, the filament slots of the Bambu project
     assert len(colours) <= MAX_COLOURS, f'{mid}: {len(colours)} colours, the print shop takes {MAX_COLOURS}: merge some in PRINT'
-    assert set(colours) == set(PARTS[mid]), f'{mid}: PARTS does not match the printed colours: {set(colours) ^ set(PARTS[mid])}'
-    printed = svg(w, h, [(P(plate), dark, None)] + [(g, c, None) for (c, _), v in by.items() for g, _ in v], (0, .5))
-    stl, tmf, bambu = HERE / 'stl' / f'{name}_mm.stl', HERE / '3mf' / f'{name}.3mf', HERE / 'bambu' / f'{name}-bambu.3mf'
+    names = [next(f for f, (x, _) in FILAMENTS.items() if x == c) for c in colours]
+    assert set(names) == set(PARTS[mid]), f'{mid}: PARTS does not match the printed colours: {set(names) ^ set(PARTS[mid])}'
+    printed = svg(w, h, [(P(plate), base, None)] + [(g, c, None) for (c, _), v in by.items() for g, _ in v], (0, .5))
+    stl, tmf, bambu = HERE / 'stl' / f'{name}_mm.stl', HERE / '3mf' / f'{name}.3mf', SHOP / '3mf' / f'{name}-bambu.3mf'
     mesh(solid).export(stl)
     write_3mf(tmf, parts, name)
     write_bambu(bambu, parts, name)
+    (SHOP / 'svg' / f'{name}.svg').write_text(printed, encoding='utf-8')
 
     # Check what was written, not what was in memory.
     t = trimesh.load(stl)
@@ -518,58 +541,120 @@ def produce(mid):
         assert len(scene.geometry) == len(parts), f'{mid}: {path.name} needs one object per part'
         assert np.allclose(scene.extents, t.extents, atol=.01), f'{mid}: {path.name} and the STL differ in size'
     size = ' x '.join(f'{v:.1f}' for v in t.extents)
-    return f'{name}: {size} mm, {len(colours)} colours, watertight', doc, printed, w, [(c, PARTS[mid][c]) for c in colours]
+    return f'{name}: {size} mm, {len(colours)} colours, watertight', doc, printed, w, [(f, PARTS[mid][f]) for f in names], t.extents
 
 
-def picture(doc, w):
-    return Image.open(io.BytesIO(bytes(resvg_py.svg_to_bytes(svg_string=doc, width=round(w * 14), dpi=96)))).convert('RGBA')
+def picture(doc, w, scale=14):
+    return Image.open(io.BytesIO(bytes(resvg_py.svg_to_bytes(svg_string=doc, width=round(w * scale), dpi=96)))).convert('RGBA')
 
 
-def preview(name, results):
+def preview(results):
     sheet = Image.new('RGB', (1640, 1760), '#eef2f6')
-    for n, (doc, w) in enumerate(results):
+    for n, (_, doc, _, w, *_) in enumerate(results):
         im = picture(doc, w)
         sheet.paste(im, ((n % 2) * 820 + (820 - im.width) // 2, (n // 2) * 880 + (880 - im.height) // 2), im)
-    sheet.save(HERE / name, optimize=True)
+    sheet.save(HERE / 'previsao.png', optimize=True)
 
 
-def legend(name, results):
-    """The sheet for the print shop: each keychain as printed, with its colours in the order of the filament slots."""
+# ---------- the print shop's folder ----------
+TITLES = 'O Carro Elétrico', 'Ohmi', 'Postos PT', 'Pic'
+
+
+def reference(results, k=2):
+    """Each keychain as printed, with its colours in the order of the filament slots. k: pixels per unit of the layout."""
     def font(weight, size):
         out = io.BytesIO()
         f = instantiateVariableFont(TTFont(BRAND / 'fonts' / 'nunito-latin.woff2'), {'wght': weight})
         f.flavor = None
         f.save(out)
-        return ImageFont.truetype(io.BytesIO(out.getvalue()), size)
+        return ImageFont.truetype(io.BytesIO(out.getvalue()), size * k)
     head, code, text = font(900, 40), font(900, 30), font(600, 25)
-    sheet = Image.new('RGB', (1800, 880 * len(results)), '#eef2f6')
+    W, H = 1720, 900
+    sheet = Image.new('RGB', (2 * W * k, 2 * H * k), '#eef2f6')
     draw = ImageDraw.Draw(sheet)
-    for n, (title, doc, w, colours) in enumerate(results):
-        im, y = picture(doc, w), n * 880
-        sheet.paste(im, ((840 - im.width) // 2, y + (880 - im.height) // 2), im)
-        draw.text((880, y + 50), f'{title}: {len(colours)} cores, com a base', INK, head)
-        for k, (c, what) in enumerate(colours):
-            top = y + 124 + k * 80
-            draw.rounded_rectangle((880, top, 944, top + 64), 12, c, '#94a3b8', 2)
-            draw.text((964, top - 2), f'{k + 1}.  {c.upper()}', INK, code)
-            draw.text((964, top + 34), what, CABLE, text)
-            assert 964 + draw.textlength(what, text) < 1790, f'{title}: the legend of {c} is too long'
-    sheet.save(HERE / name, optimize=True)
+    for n, (title, (_, _, printed, w, colours, _)) in enumerate(zip(TITLES, results)):
+        x, y, im = n % 2 * W, n // 2 * H, picture(printed, w, 14 * k)
+        sheet.paste(im, (x * k + (840 * k - im.width) // 2, y * k + (H * k - im.height) // 2), im)
+        draw.text(((x + 860) * k, (y + 50) * k), f'{title}: {len(colours)} cores, com a base', INK, head)
+        for i, (f, what) in enumerate(colours):
+            left, top, (c, number) = x + 860, y + 124 + i * 80, FILAMENTS[f]
+            draw.rounded_rectangle((left * k, top * k, (left + 64) * k, (top + 64) * k), 12 * k, c, '#94a3b8', 2 * k)
+            draw.text(((left + 84) * k, (top - 2) * k), f'{i + 1}.  {f} ({number})  {c.upper()}', INK, code)
+            draw.text(((left + 84) * k, (top + 34) * k), what, CABLE, text)
+            assert left + 84 + draw.textlength(what, text) / k < x + W, f'{title}: the legend of {f} is too long'
+    sheet.save(SHOP / 'referencia.png', optimize=True)
+
+
+def guide(results):
+    """README.md and cores-hex.csv, in pt-PT: the shop reads them."""
+    rows, tables, files, used = ['Porta-chaves;N.º do filamento;Filamento;Código;Hex;Partes'], '', '', {}
+    for title, mid, (*_, colours, size) in zip(TITLES, DESIGNS, results):
+        file = f'{DESIGNS[mid][1]}-bambu.3mf'
+        files += f'| {title} | `{file}` | {" x ".join(f"{v:.0f}" for v in size)} mm | {len(colours)} |\n'
+        tables += f'\n### {title}\n\n| N.º | Filamento | Código | Hex | Partes |\n| --- | --- | --- | --- | --- |\n'
+        for i, (f, what) in enumerate(colours, 1):
+            c, number = FILAMENTS[f]
+            used[number] = f
+            tables += f'| {i} | {f} | {number} | `{c.upper()}` | {what} |\n'
+            rows.append(f'{title};{i};{f};{number};{c.upper()};{what}')
+    (SHOP / 'cores-hex.csv').write_text('\n'.join(rows) + '\n', encoding='utf-8-sig')  # Excel needs the BOM and ;
+    needed = ', '.join(f'{f} ({number})' for number, f in sorted(used.items()))
+    (SHOP / 'README.md').write_text(f"""# Porta-chaves para imprimir
+
+Quatro porta-chaves, cada um no seu projeto do Bambu Studio, com as cores já atribuídas. Todas são de Bambu PLA Basic, e a base conta como uma cor.
+
+| Porta-chaves | Ficheiro | Tamanho | Cores |
+| --- | --- | --- | --- |
+{files}
+## O que está na pasta
+
+- `3mf/`: os projetos do Bambu Studio. É isto que se imprime.
+- `referencia.png`: como cada porta-chaves deve ficar, com o número, o código e o hex de cada cor.
+- `cores-hex.csv`: as mesmas cores, para abrir no Excel.
+- `svg/`: os desenhos em vetor, à escala real e nas mesmas cores. Servem de consulta.
+
+## O que fazer aos 3MF
+
+Usa só os ficheiros desta pasta. Os anteriores têm outras cores e dão o aviso "The 3mf is not from Bambu Lab".
+
+1. **Abre o ficheiro** no Bambu Studio, em File > Open Project. Se o arrastares para a janela, escolhe "Open as project". "Import geometry only" deixa a configuração de fora.
+2. **Confirma a impressora.** O projeto vem para uma X1 Carbon com bico de 0,4 mm, placa Textured PEI e o perfil "0.20mm Standard". Se usares outra, muda-a e confirma que as cores ficaram iguais.
+3. **Carrega os filamentos** pela ordem das tabelas em baixo. Cada AMS leva 4: com 9 cores são precisos 3. Se usares "Sync info", confirma no fim que cada número continua na cor certa.
+4. **Recalcula a purga.** Abre "Purging volumes" e carrega em "Re-calculate". O botão está a laranja porque os valores que vêm no ficheiro são aproximados.
+5. **Fatia** com "Slice plate" e compara com `referencia.png`.
+
+## A ter em conta
+
+- **Escala:** imprime a 100 %. As letras são pequenas e não aguentam menos.
+- **Camadas:** 0,2 mm. O relevo sobe em degraus de 0,2 mm, e outra altura pode comê-los.
+- **Posição:** face para cima, sem suportes.
+- **Letras:** são peças à parte, com nomes que começam por `texto_`, na lista "Objects". Podes dar-lhes definições próprias sem mexer no resto.
+- **Várias de uma vez:** copia a peça, cola as que quiseres e carrega na tecla A para as arrumar. As trocas de cor são as mesmas para uma ou para seis, por isso a purga também.
+- **"A G-code path goes beyond plate boundaries":** a torre de purga saiu da placa. Arrasta-a para dentro.
+- **Falta-te uma cor?** Fala connosco antes de a trocares por outra.
+
+## As cores
+{tables}
+Para fazer os quatro são precisos {len(used)} filamentos: {needed}.
+
+Os desenhos são a marca dos sites do grupo O Carro Elétrico e servem só para este trabalho.
+""", encoding='utf-8')
 
 
 def main(ids):
     unknown = set(ids) - set(DESIGNS)
     if unknown:
         sys.exit(f'unknown id {", ".join(sorted(unknown))} (use {", ".join(DESIGNS)})')
-    for d in ('svg', 'stl', '3mf', 'bambu'):
-        (HERE / d).mkdir(exist_ok=True)
+    for d in (HERE / 'svg', HERE / 'stl', HERE / '3mf', SHOP / '3mf', SHOP / 'svg'):
+        d.mkdir(parents=True, exist_ok=True)
     with ProcessPoolExecutor(4) as pool:
         results = list(pool.map(produce, ids or DESIGNS))
     for line, *_ in results:
         print(line)
     if not ids:
-        preview('previsao.png', [(doc, w) for _, doc, _, w, _ in results])
-        legend('previsao-3mf.png', [(title, printed, w, colours) for title, (_, _, printed, w, colours) in zip(TITLES, results)])
+        preview(results)
+        reference(results)
+        guide(results)
 
 
 if __name__ == '__main__':
