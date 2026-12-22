@@ -24,7 +24,7 @@ Two builds on the same machine with the pinned versions give identical files. Th
 ## How a design works
 
 1. `elements()` reads `../grupo/<id>.svg` and numbers its shapes from 0 in file order. `SKIP`, `LEVEL` and the indexes inside the design functions use those numbers, so changing a mascot's SVG means checking them again.
-2. `flatten()` turns the shapes into flat regions that never overlap. `paint()` puts something on top, `write()` adds lettering along a line.
+2. `flatten()` turns the shapes into flat regions in three layers: the floor (`REAR`, `BODY`), `FEAT` on it and `TOP` on that. Regions of one layer never overlap, and a layer stays whole under the next. `paint()` puts something on top, `write()` adds lettering along a line, and `visible()` gives the flat picture for the SVGs.
 3. `produce()` scales the art to `SIZE`, adds the outline and the ring, and writes the files. The outline adds about 4 mm, the ring up to about 6 mm more.
 
 ## What to change for what
@@ -35,7 +35,7 @@ Two builds on the same machine with the pinned versions give identical files. Th
 | Where the address runs | The line given to `write()`. The text stretches to fill it, so a longer line gives bigger letters. Letters stand to the left of the reading direction |
 | Letter spacing | `track` in `write()` |
 | Printed colours | `PRINT`: drawn colour to filament, per mascot. Only what is in `FILAMENTS`, the solid colours sold of Bambu PLA Basic, can be printed. The files in `svg/` keep the drawn colours |
-| What the print shop reads of each colour | `PARTS`, in pt-PT |
+| What the print shop reads of each colour, and the number of its filament slot | `PARTS`, in pt-PT |
 | The print shop's instructions | `guide()`, in pt-PT |
 | Printer, filament, prime tower position of the Bambu project | `BAMBU` |
 | Outline colour, ring position | The design function's return value. `None` as the ring's y places it as low as it fits |
@@ -44,6 +44,7 @@ Two builds on the same machine with the pinned versions give identical files. Th
 ## Decisions to keep
 
 - The address is part of the drawing: the road for the car, the left side for Ohmi, the lens ring for Pic, around the pin for Postos PT. Loose strips of text were tried first and looked weak and fragile. Under Ohmi there is only the cable, in the near-black of his eyes.
+- Details lie on whole colours, never inlaid down to the plate: the print shop asked for it, because the road printed in pieces around the letters and left holes between them. It also takes fewer filament changes. The exception is `THROUGH`.
 - The lettering is its own 3MF object per colour (`texto_*`), apart from the rest of the same colour: it is printed with settings of its own.
 - The subdomain is in yellow (amber on Pic), the domain in white. The car has no subdomain.
 - The outline is a dark tone of the mascot's own colour. In print it is the closest filament: the darkest green sold is Ohmi's plate, so his arms take the colour of the body.
@@ -53,6 +54,7 @@ Two builds on the same machine with the pinned versions give identical files. Th
 
 - Nunito Black, lower-case x-height from 2.2 to 2.8 mm. Keep strokes over 0.6 mm and gaps between letters over 0.2 mm for filament printing.
 - The 3D files leave out what is too fine: the microphone lines and the outline of the number plate's bolt. See `for_3d` in `carro()`. The press card and its IMPRENSA lettering are not drawn at all: they cannot be read on a keychain, so the hat is plain.
+- A light colour needs 0.6 mm to hide a dark one below. Keep `FEAT` that far above `BODY`, and every height a multiple of the 0.2 mm layer.
 - To fit `MAX_COLOURS`, merge a colour in `PRINT` with a close one already on the same keychain, and check in `d3d/referencia.png` that the parts that touch can still be told apart. The car's cheeks go the other way, to a solid pink: the blended one vanishes on the orange.
 - After changing `write_bambu()` or `BAMBU`, open the four projects in Bambu Studio and slice them: the build cannot tell whether it accepts them. All filaments must read PLA Basic (a file name there means the slot lost its preset), and the prime tower must fit the plate.
 - `Purging volumes` shows in orange in Bambu Studio because `purge()` only approximates its values. `Re-calculate` there sets them for the shop's real filaments.

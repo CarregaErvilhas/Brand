@@ -42,8 +42,10 @@ OUTLINE = 1.95   # outline around the art
 HOLE_R, RING_R = 2.0, 4.3
 HOLE_GAP = 1.3   # least distance from the hole to the art, when the ring is placed automatically
 BASE = 1.6       # thickness of the plate
-# Relief: total height at each level. A one-colour STL only shows what differs in height.
-REAR, BODY, FEAT, TOP = 2.2, 2.4, 2.8, 3.0
+# Relief: total height at each level. REAR and BODY are the floor, solid colours side by side. FEAT sits on the floor and
+# TOP on FEAT, so what is below them stays whole: colours inlaid through each other leave holes between the letters.
+# 0.6 mm hides the colour below a light one; 0.4 is enough for TOP, which is dark or sits on a light colour.
+REAR, BODY, FEAT, TOP = 2.2, 2.4, 3.0, 3.4
 
 WHITE, YELLOW, INK, CABLE = '#ffffff', '#facc15', '#0f172a', '#334155'
 DOMAIN = 'ocarroeletrico.com'
@@ -87,45 +89,46 @@ PRINT = {
     'oop': SHARED | {'#15201c': 'Black', '#f2b33d': 'Sunflower Yellow', '#fce3a6': 'Beige', '#e6e9ee': 'Light Gray', '#93aad6': 'Silver'},
 }
 # filament -> what it colours, for the print shop: d3d/referencia.png, cores-hex.csv and README.md. The build stops if one is missing.
+# The order is the filament slots', plate first: the shop has them numbered, so add new ones at the end.
 PARTS = {
     'carro': {
         'Brown': 'base, contorno, argola e interior da boca',
-        'Orange': 'carroçaria, cabina e mãos',
-        'Red': 'braços, espelhos e para-choques',
-        'Jade White': 'olhos, matrícula, reflexo do vidro e letras',
         'Black': 'pupilas, sorriso, pneus, fita do chapéu e pega do microfone',
-        'Blue Grey': 'chapéu, estrada e cabeça do microfone',
-        'Sunflower Yellow': 'raio da matrícula e traços da estrada',
+        'Red': 'braços, espelhos e para-choques',
+        'Orange': 'carroçaria, cabina e mãos',
         'Light Gray': 'para-brisas',
+        'Jade White': 'olhos, matrícula, reflexo do vidro e letras',
         'Pink': 'bochechas',
+        'Sunflower Yellow': 'raio da matrícula e traços da estrada',
+        'Blue Grey': 'chapéu, estrada e cabeça do microfone',
     },
     'ohmigo': {
         'Mistletoe Green': 'base, contorno e argola',
-        'Bambu Green': 'corpo, braços e mão',
-        'Silver': 'pinos',
         'Black': 'olhos, sorriso e cabo',
-        'Maroon Red': 'interior da boca',
+        'Silver': 'pinos',
+        'Bambu Green': 'corpo, braços e mão',
         'Pink': 'bochechas',
-        'Sunflower Yellow': 'raio e letras «ohmigo.»',
         'Jade White': 'brilho dos olhos e letras «ocarroeletrico.com»',
+        'Maroon Red': 'interior da boca',
+        'Sunflower Yellow': 'raio e letras «ohmigo.»',
     },
     'nap': {
         'Blue': 'base, contorno e argola',
         'Cyan': 'corpo',
         'Light Gray': 'reflexo do corpo',
         'Black': 'olhos e sorriso',
+        'Jade White': 'brilho dos olhos e letras «ocarroeletrico.com»',
         'Maroon Red': 'interior da boca',
         'Sunflower Yellow': 'raio e letras «postos.»',
         'Pumpkin Orange': 'contorno do raio',
-        'Jade White': 'brilho dos olhos e letras «ocarroeletrico.com»',
     },
     'oop': {
         'Black': 'base, contorno, argola, cara e centro da lente',
+        'Silver': 'raios do flash e botão',
+        'Jade White': 'flash, olhos, brilho da lente e letras «ocarroeletrico.com»',
         'Sunflower Yellow': 'corpo e letras «olhaoposto.»',
         'Beige': 'bochechas e os dois pontos de baixo',
         'Light Gray': 'aro da lente',
-        'Silver': 'raios do flash e botão',
-        'Jade White': 'flash, olhos, brilho da lente e letras «ocarroeletrico.com»',
     },
 }
 
@@ -149,11 +152,13 @@ def levels(rear=(), feat=(), top=()):
 # skip: the ground shadow. LEVEL has to follow if a mascot's SVG changes.
 SKIP = {'carro': {0}, 'ohmigo': set(), 'nap': {0}, 'oop': set()}
 LEVEL = {
-    'carro': levels(rear=[1, 2, 3, 4, 5, 29, 30], feat=[12, 15, 16, 21, 22, 23, 24, 26, 33], top=[13, 17, 18, 19, 20]),
+    'carro': levels(rear=[1, 2, 3, 4, 5, 29, 30], feat=[6, 12, 13, 15, 16, 21, 22, 23, 24, 26, 33], top=[7, 14, 17, 18, 19, 20]),
     'ohmigo': levels(rear=range(8), feat=[10, 11, 12, 13, 16, 17], top=[14, 15]),
     'nap': levels(feat=[2, 3, 4, 7, 8], top=[5, 6]),
     'oop': levels(rear=[0, 1, 2, 3, 5], feat=range(8, 15), top=[15, 16]),
 }
+# The white glints on black eyes go down to the floor: on 0.4 mm they would look grey.
+THROUGH = {'carro': set(), 'ohmigo': {14, 15}, 'nap': {5, 6}, 'oop': set()}
 
 
 # ---------- geometry helpers ----------
@@ -233,35 +238,49 @@ def elements(mid):
     return out
 
 
-# A region is (shape, colour, shine bounds or None, relief level, is_text). Regions never overlap.
+# A region is (shape, colour, shine bounds or None, relief level, is_text). Regions of the same layer never overlap;
+# those of a higher layer lie on the lower ones, which stay whole. visible() gives the flat picture.
+def layer(z):
+    return z if z > BODY else 0
+
+
+def cut(regs, g, z):
+    """Take g out of every region of z's layer and above."""
+    out = [(P(r.difference(g)) if layer(rz) >= layer(z) else r, c, s, rz, t) for r, c, s, rz, t in regs]
+    return [r for r in out if not r[0].is_empty]
+
+
+def visible(regs):
+    out = []
+    for r, c, s, z, t in regs:
+        above = [g for g, _, _, gz, _ in regs if layer(gz) > layer(z)]
+        out.append((P(r.difference(unary_union(above))) if above else r, c, s, z, t))
+    return [r for r in out if not r[0].is_empty]
+
+
+def paint(regs, g, colour, z=FEAT, text=False, through=False):
+    return cut(regs, g, 0 if through else z) + [(P(g), colour, None, z, text)]
+
+
 def flatten(mid, els):
     """Paint the elements in order into opaque regions: opacity is blended, the shine becomes a gradient."""
     regs = []
     for i, _, g, col, op, shine in els:
         if i in SKIP[mid]:
             continue
-        z, new = LEVEL[mid].get(i, BODY), []
-        for r, c, s, rz, t in regs:
-            hit, rest = P(r.intersection(g)), P(r.difference(g))
-            if not rest.is_empty:
-                new.append((rest, c, s, rz, t))
-            if hit.is_empty:
-                continue
-            if shine:
-                new.append((hit, c, g.bounds, rz, t))
-            elif op < 1:
-                new.append((hit, mix(c, col, op), s, rz, t))
-        if not shine and op == 1:
-            new.append((P(g), col, None, z, False))
-        regs = new
+        z = LEVEL[mid].get(i, BODY)
+        if shine:
+            parts = [(P(f(g)), c, b, rz, t) for r, c, s, rz, t in regs for f, b in ((r.intersection, g.bounds), (r.difference, s))]
+            regs = [r for r in parts if not r[0].is_empty]
+        elif op < 1:
+            hits = [(P(r.intersection(g)), mix(c, col, op), s, z, t) for r, c, s, _, t in visible(regs)]
+            regs = cut(regs, g, z) + [r for r in hits if not r[0].is_empty]
+        else:
+            regs = paint(regs, g, col, z, through=i in THROUGH[mid])
     same = {}
     for g, c, s, z, t in regs:
         same.setdefault((c, s, z, t), []).append(g)
     return [(P(unary_union(v)), c, s, z, t) for (c, s, z, t), v in same.items()]
-
-
-def paint(regs, g, colour, z=TOP, text=False):
-    return [(P(r.difference(g)), c, s, rz, t) for r, c, s, rz, t in regs] + [(P(g), colour, None, z, text)]
 
 
 def recolour(regs, old, new, keep_shine=True):
@@ -498,7 +517,7 @@ def produce(mid):
 
     m = re.search(r'stop-opacity="([.\d]+)"/><stop offset="([.\d]+)"', source(mid))
     flat = [(P(plate), dark, None, 0, False)]
-    for g, c, s, _, _ in regs:
+    for g, c, s, _, _ in visible(regs):
         s = tuple(v * k - o for v, o in zip(s, (ox, oy, ox, oy))) if s else None
         flat.append((P(place(mm(g)).simplify(.004)), c, s, 0, False))
     doc = svg(w, h, flat, (float(m[1]), float(m[2])) if m else (0, .5))
@@ -516,16 +535,30 @@ def produce(mid):
             by.setdefault((c, t), []).append((g, z))
     flatz = [x for v in by.values() for x in v]
     solid = union([extrude(plate, h, BASE)] + [extrude(unary_union([g for g, z in flatz if z >= q]).buffer(.004).intersection(plate), h, q) for q in sorted({z for _, z in flatz})])
-    relief = {key: [extrude(g.intersection(plate), h, z - BASE).translate((0, 0, BASE)) for g, z in v] for key, v in by.items()}
+
+    def raised(g, z):
+        """The solid of a region, from the top of whatever it lies on up to z."""
+        out, rest = [], g.intersection(plate)
+        for lower, top in sorted((x for x in flatz if layer(x[1]) < layer(z)), key=lambda x: -x[1]):
+            on = rest.intersection(lower.buffer(.05))  # a hair wider: no slivers along edges that coincide
+            if not P(on).is_empty:
+                out.append(extrude(on, h, z - top).translate((0, 0, top)))
+            rest = rest.difference(lower.buffer(.05))
+        if not P(rest).is_empty:
+            out.append(extrude(rest, h, z - BASE).translate((0, 0, BASE)))
+        return union(out)
+    relief = {key: [raised(g, z) for g, z in v] for key, v in by.items()}
     # Art in the plate's own colour (Pic's face, the car's mouth) joins the plate. The lettering is its own object per colour,
     # so a print shop can give it different settings from the body.
     parts = [('base_' + base[1:], base, mesh(union([extrude(plate, h, BASE)] + relief.pop((base, False), []))))]
     parts += [(f'{"texto" if t else "cor"}_{c[1:]}', c, mesh(union(v))) for (c, t), v in relief.items()]
-    colours = list(dict.fromkeys(c for _, c, _ in parts))  # in this order, the filament slots of the Bambu project
+    assert abs(sum(t.volume for *_, t in parts) / solid.volume() - 1) < .01, f'{mid}: the parts overlap or leave gaps inside'
+    slot = {FILAMENTS[f][0]: i for i, f in enumerate(PARTS[mid])}
+    assert {c for _, c, _ in parts} == set(slot), f'{mid}: PARTS does not match the printed colours'
+    parts.sort(key=lambda p: slot[p[1]])
+    colours = list(slot)
     assert len(colours) <= MAX_COLOURS, f'{mid}: {len(colours)} colours, the print shop takes {MAX_COLOURS}: merge some in PRINT'
-    names = [next(f for f, (x, _) in FILAMENTS.items() if x == c) for c in colours]
-    assert set(names) == set(PARTS[mid]), f'{mid}: PARTS does not match the printed colours: {set(names) ^ set(PARTS[mid])}'
-    printed = svg(w, h, [(P(plate), base, None)] + [(g, c, None) for (c, _), v in by.items() for g, _ in v], (0, .5))
+    printed = svg(w, h, [(P(plate), base, None)] + [(g, c, None) for g, z, c in sorted(((g, z, c) for (c, _), v in by.items() for g, z in v), key=lambda x: layer(x[1]))], (0, .5))
     stl, tmf, bambu = HERE / 'stl' / f'{name}_mm.stl', HERE / '3mf' / f'{name}.3mf', SHOP / '3mf' / f'{name}-bambu.3mf'
     mesh(solid).export(stl)
     write_3mf(tmf, parts, name)
@@ -541,7 +574,7 @@ def produce(mid):
         assert len(scene.geometry) == len(parts), f'{mid}: {path.name} needs one object per part'
         assert np.allclose(scene.extents, t.extents, atol=.01), f'{mid}: {path.name} and the STL differ in size'
     size = ' x '.join(f'{v:.1f}' for v in t.extents)
-    return f'{name}: {size} mm, {len(colours)} colours, watertight', doc, printed, w, [(f, PARTS[mid][f]) for f in names], t.extents
+    return f'{name}: {size} mm, {len(colours)} colours, watertight', doc, printed, w, list(PARTS[mid].items()), t.extents
 
 
 def picture(doc, w, scale=14):
@@ -590,7 +623,7 @@ def guide(results):
     rows, tables, files, used = ['Porta-chaves;N.º do filamento;Filamento;Código;Hex;Partes'], '', '', {}
     for title, mid, (*_, colours, size) in zip(TITLES, DESIGNS, results):
         file = f'{DESIGNS[mid][1]}-bambu.3mf'
-        files += f'| {title} | `{file}` | {" x ".join(f"{v:.0f}" for v in size)} mm | {len(colours)} |\n'
+        files += f'| {title} | `{file}` | {size[0]:.0f} x {size[1]:.0f} x {f"{size[2]:.1f}".replace(".", ",")} mm | {len(colours)} |\n'
         tables += f'\n### {title}\n\n| N.º | Filamento | Código | Hex | Partes |\n| --- | --- | --- | --- | --- |\n'
         for i, (f, what) in enumerate(colours, 1):
             c, number = FILAMENTS[f]
@@ -626,9 +659,10 @@ Usa só os ficheiros desta pasta. Os anteriores têm outras cores e dão o aviso
 ## A ter em conta
 
 - **Escala:** imprime a 100 %. As letras são pequenas e não aguentam menos.
+- **Letras e pormenores:** assentam em cima. A estrada e os corpos são maciços por baixo deles, e cada pormenor só começa onde a cor de baixo acaba.
 - **Camadas:** 0,2 mm. O relevo sobe em degraus de 0,2 mm, e outra altura pode comê-los.
 - **Posição:** face para cima, sem suportes.
-- **Letras:** são peças à parte, com nomes que começam por `texto_`, na lista "Objects". Podes dar-lhes definições próprias sem mexer no resto.
+- **Definições das letras:** são peças à parte, com nomes que começam por `texto_`, na lista "Objects". Podes dar-lhes definições próprias sem mexer no resto.
 - **Várias de uma vez:** copia a peça, cola as que quiseres e carrega na tecla A para as arrumar. As trocas de cor são as mesmas para uma ou para seis, por isso a purga também.
 - **"A G-code path goes beyond plate boundaries":** a torre de purga saiu da placa. Arrasta-a para dentro.
 - **Falta-te uma cor?** Fala connosco antes de a trocares por outra.
