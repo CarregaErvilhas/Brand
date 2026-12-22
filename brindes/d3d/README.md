@@ -4,10 +4,10 @@ Quatro porta-chaves, cada um no seu projeto do Bambu Studio, com as cores já at
 
 | Porta-chaves | Ficheiro | Tamanho | Cores |
 | --- | --- | --- | --- |
-| O Carro Elétrico | `o-carro-eletrico-bambu.3mf` | 51 x 60 x 3 mm | 9 |
-| Ohmi | `ohmigo-bambu.3mf` | 50 x 54 x 3 mm | 8 |
-| Postos PT | `postos-pt-bambu.3mf` | 52 x 57 x 3 mm | 8 |
-| Pic | `pic-bambu.3mf` | 56 x 55 x 3 mm | 6 |
+| O Carro Elétrico | `o-carro-eletrico-bambu.3mf` | 51 x 60 x 3,4 mm | 9 |
+| Ohmi | `ohmigo-bambu.3mf` | 50 x 54 x 3,4 mm | 8 |
+| Postos PT | `postos-pt-bambu.3mf` | 52 x 57 x 3,4 mm | 8 |
+| Pic | `pic-bambu.3mf` | 56 x 55 x 3,4 mm | 6 |
 
 ## O que está na pasta
 
@@ -29,9 +29,10 @@ Usa só os ficheiros desta pasta. Os anteriores têm outras cores e dão o aviso
 ## A ter em conta
 
 - **Escala:** imprime a 100 %. As letras são pequenas e não aguentam menos.
+- **Letras e pormenores:** assentam em cima. A estrada e os corpos são maciços por baixo deles, e cada pormenor só começa onde a cor de baixo acaba.
 - **Camadas:** 0,2 mm. O relevo sobe em degraus de 0,2 mm, e outra altura pode comê-los.
 - **Posição:** face para cima, sem suportes.
-- **Letras:** são peças à parte, com nomes que começam por `texto_`, na lista "Objects". Podes dar-lhes definições próprias sem mexer no resto.
+- **Definições das letras:** são peças à parte, com nomes que começam por `texto_`, na lista "Objects". Podes dar-lhes definições próprias sem mexer no resto.
 - **Várias de uma vez:** copia a peça, cola as que quiseres e carrega na tecla A para as arrumar. As trocas de cor são as mesmas para uma ou para seis, por isso a purga também.
 - **"A G-code path goes beyond plate boundaries":** a torre de purga saiu da placa. Arrasta-a para dentro.
 - **Falta-te uma cor?** Fala connosco antes de a trocares por outra.
