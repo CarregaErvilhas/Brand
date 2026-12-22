@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the keychains: svg/, stl/, 3mf/, previsao.png and previsao-3mf.png, from ../grupo/*.svg and ../fonts.
+"""Build the keychains: svg/, stl/, 3mf/, bambu/, previsao.png and previsao-3mf.png, from ../grupo/*.svg and ../fonts.
 
   uv run --python 3.13 --with-requirements requirements.txt python build.py [id ...]
 
@@ -10,6 +10,7 @@ Units: a design is drawn in the mascot's own SVG units (y down); produce() scale
 the art's longest side is SIZE mm, then adds the outline and the ring around it.
 """
 import io
+import json
 import math
 import re
 import sys
@@ -25,7 +26,7 @@ import trimesh
 from fontTools.pens.svgPathPen import SVGPathPen
 from fontTools.ttLib import TTFont
 from fontTools.varLib.instancer import instantiateVariableFont
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFont
 from shapely import affinity
 from shapely.geometry import LineString, MultiPolygon, Point, Polygon, box
 from shapely.geometry.polygon import orient
@@ -43,7 +44,7 @@ BASE = 1.6       # thickness of the plate
 # Relief: total height at each level. A one-colour STL only shows what differs in height.
 REAR, BODY, FEAT, TOP = 2.2, 2.4, 2.8, 3.0
 
-WHITE, YELLOW, GREEN, CABLE = '#ffffff', '#facc15', '#22c55e', '#334155'
+WHITE, YELLOW, INK, CABLE = '#ffffff', '#facc15', '#0f172a', '#334155'
 DOMAIN = 'ocarroeletrico.com'
 
 # ---------- colours of the 3MF ----------
@@ -64,6 +65,58 @@ PRINT = {
         '#cbd5e1': '#94a3b8',  # pin tips: as the pins
         '#ca8a04': '#facc15',  # bolt outline: as the bolt
     },
+}
+# printed colour -> what it colours, for the print shop: the legend of previsao-3mf.png. The build stops if one is missing.
+PARTS = {
+    'carro': {
+        '#7a2614': 'base, contorno, argola e interior da boca',
+        '#ff6b4a': 'carroçaria, cabina e mãos',
+        '#d24a2c': 'braços, espelhos e para-choques',
+        '#ffffff': 'olhos, matrícula, reflexo do vidro e letras',
+        '#0f172a': 'pupilas, sorriso, pneus, fita do chapéu e pega do microfone',
+        '#475569': 'chapéu, estrada e cabeça do microfone',
+        '#facc15': 'raio da matrícula e traços da estrada',
+        '#cdeafe': 'para-brisas',
+        '#fb7185': 'bochechas',
+    },
+    'ohmigo': {
+        '#14532d': 'base, contorno e argola',
+        '#22c55e': 'corpo e mão',
+        '#16a34a': 'braços',
+        '#94a3b8': 'pinos',
+        '#0f172a': 'olhos, sorriso e cabo',
+        '#7f1d1d': 'interior da boca',
+        '#fb7185': 'bochechas',
+        '#facc15': 'raio e letras «ohmigo.»',
+        '#ffffff': 'brilho dos olhos e letras «ocarroeletrico.com»',
+    },
+    'nap': {
+        '#0b3b5c': 'base, contorno e argola',
+        '#0284c7': 'corpo',
+        '#7dd3fc': 'reflexo do corpo',
+        '#0f172a': 'olhos e sorriso',
+        '#7f1d1d': 'interior da boca',
+        '#facc15': 'raio e letras «postos.»',
+        '#ca8a04': 'contorno do raio',
+        '#ffffff': 'brilho dos olhos e letras «ocarroeletrico.com»',
+    },
+    'oop': {
+        '#15201c': 'base, contorno, argola, cara e centro da lente',
+        '#f2b33d': 'corpo e letras «olhaoposto.»',
+        '#fce3a6': 'bochechas e os dois pontos de baixo',
+        '#e6e9ee': 'aro da lente',
+        '#93aad6': 'raios do flash e botão',
+        '#ffffff': 'flash, olhos, brilho da lente e letras «ocarroeletrico.com»',
+    },
+}
+
+# ---------- the Bambu Studio project ----------
+# Preset names are Bambu Studio's own. version: the oldest that reads the project as it is; a newer one here would make
+# older installs warn.
+BAMBU = {
+    'version': '02.00.00.00', 'printer': 'Bambu Lab X1 Carbon', 'bed': 256, 'plate': 'Textured PEI Plate',
+    'process': '0.20mm Standard @BBL X1C', 'filament': 'Bambu PLA Basic @BBL X1C', 'filament_id': 'GFA00',
+    'tower': (175, 105),  # corner of the prime tower, mm: beside the keychain. Where Bambu Studio puts it, this many colours leave the plate
 }
 
 
@@ -258,9 +311,9 @@ def carro(for_3d=False):
 
 
 def ohmigo(for_3d=False):
-    """The address climbs the left side; the cable stays at the bottom, in white to read on the dark plate."""
+    """The address climbs the left side; the cable stays at the bottom, in the near-black of the eyes."""
     R = recolour(flatten('ohmigo', elements('ohmigo')), '#999773', '#fb7185', keep_shine=False)  # blended cheeks look brown: solid pink
-    R = recolour(R, CABLE, WHITE, keep_shine=False)
+    R = recolour(R, CABLE, INK, keep_shine=False)
     R = write(R, arc(130, 150, 150, -160, -20), [('ohmigo.', YELLOW), (DOMAIN, WHITE)])
     return R, '#14532d', (130, 27), None
 
@@ -282,6 +335,7 @@ def oop(for_3d=False):
 
 
 DESIGNS = {'carro': (carro, 'o-carro-eletrico'), 'ohmigo': (ohmigo, 'ohmigo'), 'nap': (nap, 'postos-pt'), 'oop': (oop, 'pic')}
+TITLES = 'O Carro Elétrico', 'Ohmi', 'Postos PT', 'Pic'
 
 
 # ---------- SVG ----------
@@ -318,27 +372,81 @@ def mesh(solid):
     return trimesh.Trimesh(np.asarray(m.vert_properties)[:, :3].astype(float), np.asarray(m.tri_verts), process=False)
 
 
-def write_3mf(path, parts, title):
-    """One object per colour and kind (body or lettering) under a single build item. Fixed timestamps keep the file reproducible."""
-    mats = ''.join(f'<base name="{n}" displaycolor="{c.upper()}FF"/>' for n, c, _ in parts)
-    objs = ''
-    for k, (n, _, t) in enumerate(parts):
-        vs = ''.join(f'<vertex x="{x:.5f}" y="{y:.5f}" z="{z:.5f}"/>' for x, y, z in t.vertices)
-        fs = ''.join(f'<triangle v1="{a}" v2="{b}" v3="{c}"/>' for a, b, c in t.faces)
-        objs += f'<object id="{k+2}" type="model" name="{n}" pid="1" pindex="{k}"><mesh><vertices>{vs}</vertices><triangles>{fs}</triangles></mesh></object>'
-    last = len(parts) + 2
-    comps = ''.join(f'<component objectid="{k+2}"/>' for k in range(len(parts)))
-    head = '<?xml version="1.0" encoding="UTF-8"?>'
+XML = '<?xml version="1.0" encoding="UTF-8"?>'
+
+
+def mesh_xml(t):
+    vs = ''.join(f'<vertex x="{x:.5f}" y="{y:.5f}" z="{z:.5f}"/>' for x, y, z in t.vertices)
+    fs = ''.join(f'<triangle v1="{a}" v2="{b}" v3="{c}"/>' for a, b, c in t.faces)
+    return f'<mesh><vertices>{vs}</vertices><triangles>{fs}</triangles></mesh>'
+
+
+def write_package(path, model, extra=None):
+    """A 3MF is a zip. Fixed timestamps keep the file reproducible."""
     files = {
-        '[Content_Types].xml': head + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/></Types>',
-        '_rels/.rels': head + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Target="/3D/3dmodel.model" Id="rel0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>',
-        '3D/3dmodel.model': head + f'<model unit="millimeter" xml:lang="pt-PT" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02"><metadata name="Title">{title}</metadata><resources><basematerials id="1">{mats}</basematerials>{objs}<object id="{last}" type="model" name="{title}"><components>{comps}</components></object></resources><build><item objectid="{last}"/></build></model>',
+        '[Content_Types].xml': XML + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/></Types>',
+        '_rels/.rels': XML + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Target="/3D/3dmodel.model" Id="rel0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>',
+        '3D/3dmodel.model': XML + f'<model unit="millimeter" xml:lang="pt-PT" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">{model}</model>',
+        **(extra or {}),
     }
     with zipfile.ZipFile(path, 'w', zipfile.ZIP_DEFLATED) as z:
         for name, data in files.items():
             info = zipfile.ZipInfo(name, (1980, 1, 1, 0, 0, 0))
             info.compress_type = zipfile.ZIP_DEFLATED
             z.writestr(info, data, compresslevel=9)
+
+
+def write_3mf(path, parts, title):
+    """Standard 3MF: one object per colour and kind (body or lettering) under a single build item."""
+    mats = ''.join(f'<base name="{n}" displaycolor="{c.upper()}FF"/>' for n, c, _ in parts)
+    objs = ''.join(f'<object id="{k+2}" type="model" name="{n}" pid="1" pindex="{k}">{mesh_xml(t)}</object>' for k, (n, _, t) in enumerate(parts))
+    last = len(parts) + 2
+    comps = ''.join(f'<component objectid="{k+2}"/>' for k in range(len(parts)))
+    write_package(path, f'<metadata name="Title">{title}</metadata><resources><basematerials id="1">{mats}</basematerials>{objs}<object id="{last}" type="model" name="{title}"><components>{comps}</components></object></resources><build><item objectid="{last}"/></build>')
+
+
+def purge(a, b):
+    """Filament to purge from colour a to colour b, in mm3: more the lighter b is. A fit to what Bambu Studio's own
+    "Re-calculate" gives for these colours; its default, the same for every pair, is too little for white after a dark one."""
+    gain = np.subtract(rgb(b), rgb(a)) / 255
+    return 0 if a == b else round(180 + 320 * max(0, gain @ (.3, .59, .11)) + 210 * max(0, *gain))
+
+
+def write_bambu(path, parts, title):
+    """Bambu Studio project. Bambu Studio treats any other 3MF as foreign: it warns, drops the part names
+    and asks for the filaments by hand. Here each colour is a filament slot and each part points to its own.
+
+    Only the names of Bambu's presets are written: Bambu Studio fills in their settings from its own copy. It needs one
+    filament_diameter per slot, or it cuts every filament list down to one, and its command line needs printable_height."""
+    slots = list(dict.fromkeys(c for _, c, _ in parts))
+    n, last = len(slots), len(parts) + 1
+    move = '1 0 0 0 1 0 0 0 1 {:.5f} {:.5f} {:.5f}'.format
+    size = np.max([t.bounds[1] for *_, t in parts], axis=0)  # the plate starts at 0, 0, 0
+    objs = comps = conf = ''
+    for k, (name, c, t) in enumerate(parts, 1):  # Bambu Studio keeps every mesh centred on its own origin
+        at = t.bounds.mean(axis=0)
+        objs += f'<object id="{k}" type="model">{mesh_xml(trimesh.Trimesh(t.vertices - at, t.faces, process=False))}</object>'
+        comps += f'<component objectid="{k}" transform="{move(*at - size / 2)}"/>'
+        conf += f'<part id="{k}" subtype="normal_part"><metadata key="name" value="{name}"/><metadata key="extruder" value="{slots.index(c) + 1}"/></part>'
+    model = (f'<metadata name="Application">BambuStudio-{BAMBU["version"]}</metadata><metadata name="BambuStudio:3mfVersion">1</metadata><metadata name="Title">{title}</metadata>'
+             f'<resources>{objs}<object id="{last}" type="model"><components>{comps}</components></object></resources>'
+             f'<build><item objectid="{last}" transform="{move(BAMBU["bed"] / 2, BAMBU["bed"] / 2, size[2] / 2)}" printable="1"/></build>')
+    settings = {
+        'version': BAMBU['version'], 'name': 'project_settings', 'from': 'project',
+        'printer_model': BAMBU['printer'], 'printer_variant': '0.4', 'nozzle_diameter': ['0.4'], 'printable_height': '250',
+        'printer_settings_id': f'{BAMBU["printer"]} 0.4 nozzle', 'print_settings_id': BAMBU['process'], 'curr_bed_type': BAMBU['plate'],
+        'filament_colour': [c.upper() for c in slots], 'filament_type': ['PLA'] * n, 'filament_diameter': ['1.75'] * n,
+        'filament_settings_id': [BAMBU['filament']] * n, 'filament_ids': [BAMBU['filament_id']] * n,
+        'flush_volumes_matrix': [str(purge(a, b)) for a in slots for b in slots],
+        'wipe_tower_x': [str(BAMBU['tower'][0])], 'wipe_tower_y': [str(BAMBU['tower'][1])],
+        'different_settings_to_system': [''] * (n + 2), 'inherits_group': [''] * (n + 2),
+    }
+    write_package(path, model, {
+        'Metadata/model_settings.config': XML + f'<config><object id="{last}"><metadata key="name" value="{title}"/><metadata key="extruder" value="1"/>{conf}</object>'
+                                                f'<plate><metadata key="plater_id" value="1"/><metadata key="plater_name" value=""/><metadata key="locked" value="false"/>'
+                                                f'<model_instance><metadata key="object_id" value="{last}"/><metadata key="instance_id" value="0"/></model_instance></plate></config>',
+        'Metadata/project_settings.config': json.dumps(settings, indent=4),
+    })
 
 
 # ---------- one keychain ----------
@@ -392,28 +500,60 @@ def produce(mid):
     # so a print shop can give it different settings from the body.
     parts = [('base_' + dark[1:], dark, mesh(union([extrude(plate, h, BASE)] + relief.pop((dark, False), []))))]
     parts += [(f'{"texto" if t else "cor"}_{c[1:]}', c, mesh(union(v))) for (c, t), v in relief.items()]
-    colours = {c for _, c, _ in parts}
+    colours = list(dict.fromkeys(c for _, c, _ in parts))  # in this order, the filament slots of the Bambu project
     assert len(colours) <= MAX_COLOURS, f'{mid}: {len(colours)} colours, the print shop takes {MAX_COLOURS}: merge some in PRINT'
+    assert set(colours) == set(PARTS[mid]), f'{mid}: PARTS does not match the printed colours: {set(colours) ^ set(PARTS[mid])}'
     printed = svg(w, h, [(P(plate), dark, None)] + [(g, c, None) for (c, _), v in by.items() for g, _ in v], (0, .5))
-    stl, tmf = HERE / 'stl' / f'{name}_mm.stl', HERE / '3mf' / f'{name}.3mf'
+    stl, tmf, bambu = HERE / 'stl' / f'{name}_mm.stl', HERE / '3mf' / f'{name}.3mf', HERE / 'bambu' / f'{name}-bambu.3mf'
     mesh(solid).export(stl)
     write_3mf(tmf, parts, name)
+    write_bambu(bambu, parts, name)
 
     # Check what was written, not what was in memory.
     t = trimesh.load(stl)
     assert t.is_volume and t.body_count == 1, f'{mid}: the STL is not one watertight body'
-    bodies = trimesh.load(tmf).geometry
-    assert all(g.is_volume for g in bodies.values()), f'{mid}: a 3MF body is not watertight'
-    assert len(bodies) == len(parts), f'{mid}: the 3MF needs one object per part'
+    for path in (tmf, bambu):
+        scene = trimesh.load(path)
+        assert all(g.is_volume for g in scene.geometry.values()), f'{mid}: a body of {path.name} is not watertight'
+        assert len(scene.geometry) == len(parts), f'{mid}: {path.name} needs one object per part'
+        assert np.allclose(scene.extents, t.extents, atol=.01), f'{mid}: {path.name} and the STL differ in size'
     size = ' x '.join(f'{v:.1f}' for v in t.extents)
-    return f'{name}: {size} mm, {len(colours)} colours, watertight', doc, printed, w
+    return f'{name}: {size} mm, {len(colours)} colours, watertight', doc, printed, w, [(c, PARTS[mid][c]) for c in colours]
+
+
+def picture(doc, w):
+    return Image.open(io.BytesIO(bytes(resvg_py.svg_to_bytes(svg_string=doc, width=round(w * 14), dpi=96)))).convert('RGBA')
 
 
 def preview(name, results):
     sheet = Image.new('RGB', (1640, 1760), '#eef2f6')
     for n, (doc, w) in enumerate(results):
-        im = Image.open(io.BytesIO(bytes(resvg_py.svg_to_bytes(svg_string=doc, width=round(w * 14), dpi=96)))).convert('RGBA')
+        im = picture(doc, w)
         sheet.paste(im, ((n % 2) * 820 + (820 - im.width) // 2, (n // 2) * 880 + (880 - im.height) // 2), im)
+    sheet.save(HERE / name, optimize=True)
+
+
+def legend(name, results):
+    """The sheet for the print shop: each keychain as printed, with its colours in the order of the filament slots."""
+    def font(weight, size):
+        out = io.BytesIO()
+        f = instantiateVariableFont(TTFont(BRAND / 'fonts' / 'nunito-latin.woff2'), {'wght': weight})
+        f.flavor = None
+        f.save(out)
+        return ImageFont.truetype(io.BytesIO(out.getvalue()), size)
+    head, code, text = font(900, 40), font(900, 30), font(600, 25)
+    sheet = Image.new('RGB', (1800, 880 * len(results)), '#eef2f6')
+    draw = ImageDraw.Draw(sheet)
+    for n, (title, doc, w, colours) in enumerate(results):
+        im, y = picture(doc, w), n * 880
+        sheet.paste(im, ((840 - im.width) // 2, y + (880 - im.height) // 2), im)
+        draw.text((880, y + 50), f'{title}: {len(colours)} cores, com a base', INK, head)
+        for k, (c, what) in enumerate(colours):
+            top = y + 124 + k * 80
+            draw.rounded_rectangle((880, top, 944, top + 64), 12, c, '#94a3b8', 2)
+            draw.text((964, top - 2), f'{k + 1}.  {c.upper()}', INK, code)
+            draw.text((964, top + 34), what, CABLE, text)
+            assert 964 + draw.textlength(what, text) < 1790, f'{title}: the legend of {c} is too long'
     sheet.save(HERE / name, optimize=True)
 
 
@@ -421,15 +561,15 @@ def main(ids):
     unknown = set(ids) - set(DESIGNS)
     if unknown:
         sys.exit(f'unknown id {", ".join(sorted(unknown))} (use {", ".join(DESIGNS)})')
-    for d in ('svg', 'stl', '3mf'):
+    for d in ('svg', 'stl', '3mf', 'bambu'):
         (HERE / d).mkdir(exist_ok=True)
     with ProcessPoolExecutor(4) as pool:
         results = list(pool.map(produce, ids or DESIGNS))
     for line, *_ in results:
         print(line)
     if not ids:
-        preview('previsao.png', [(doc, w) for _, doc, _, w in results])
-        preview('previsao-3mf.png', [(printed, w) for _, _, printed, w in results])
+        preview('previsao.png', [(doc, w) for _, doc, _, w, _ in results])
+        legend('previsao-3mf.png', [(title, printed, w, colours) for title, (_, _, printed, w, colours) in zip(TITLES, results)])
 
 
 if __name__ == '__main__':
