@@ -210,14 +210,14 @@
       "url": "https://renovaveis.net/",
       "repo": "https://github.com/CarregaErvilhas/Renovaveis",
       "private": false,
-      "colour": "#84cc16",
+      "colour": "#4d7c0f",
       "mascot": {
         "file": "grupo/renovaveis.svg",
-        "width": 260,
+        "width": 280,
         "height": 300,
         "alt": {
-          "pt": "O galo cata-vento do Renováveis, verde-lima, com a cauda feita de painéis solares",
-          "en": "The Renováveis weathercock, lime green, with a tail made of solar panels"
+          "pt": "O galo cata-vento do Renováveis, branco de contorno preto, com a cauda feita de painéis solares, uma bateria com raio na barriga e água a correr em baixo",
+          "en": "The Renováveis weathercock, white with a black outline, with a tail made of solar panels, a battery with a lightning bolt on its belly and flowing water underneath"
         }
       },
       "desc": {
