@@ -210,14 +210,14 @@
       "url": "https://renovaveis.net/",
       "repo": "https://github.com/CarregaErvilhas/Renovaveis",
       "private": false,
-      "colour": "#b87708",
+      "colour": "#84cc16",
       "mascot": {
         "file": "grupo/renovaveis.svg",
         "width": 260,
         "height": 300,
         "alt": {
-          "pt": "O moinho do Renováveis, caiado e ocre, com velas feitas de painéis solares",
-          "en": "The Renováveis windmill, whitewashed and ochre, with sails made of solar panels"
+          "pt": "O galo cata-vento do Renováveis, verde-lima, com a cauda feita de painéis solares",
+          "en": "The Renováveis weathercock, lime green, with a tail made of solar panels"
         }
       },
       "desc": {

@@ -33,7 +33,7 @@ Todos os sites têm o que os motores de busca e os assistentes de IA precisam pa
 - **Cada site tem uma cor, a da sua mascote** (`colour` no `group.json`). É o acento do site: ligações, botões e destaques.
 - **Em tema escuro, o acento fica mais claro** para manter o contraste. Por exemplo, o azul do Voltaria `#2f5bd0` passa a `#8eaaff`, e o destaque do olh'o'posto `#2C4A6B` passa a `#93AAD6`.
 - **Os neutros não são cinzentos puros.** Puxam para a cor do site ou para azul-ardósia (o escuro das mascotes é `#0f172a`).
-- **Contraste WCAG AA** em texto (`4,5:1` normal, `3:1` grande) e nos limites e estados de controlos (`3:1`, WCAG 1.4.11), nos dois temas. Quando a `colour` da mascote no `group.json` fica abaixo de `4,5:1` sobre fundo claro (como `#0284c7`, `#22c55e`, `#b87708` ou `#f2b33d`), ligações e controlos usam um tom mais escuro da mesma cor (ou tinta escura sobre `#f2b33d`) mantendo o contraste exigido.
+- **Contraste WCAG AA** em texto (`4,5:1` normal, `3:1` grande) e nos limites e estados de controlos (`3:1`, WCAG 1.4.11), nos dois temas. Quando a `colour` da mascote no `group.json` fica abaixo de `4,5:1` sobre fundo claro (como `#0284c7`, `#22c55e`, `#84cc16` ou `#f2b33d`), ligações e controlos usam um tom mais escuro da mesma cor (ou tinta escura sobre `#f2b33d`) mantendo o contraste exigido.
 
 ## Tipografia
 
