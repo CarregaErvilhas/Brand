@@ -7,7 +7,7 @@
 
 /* Per-site colours from group.json (avoids inline styles under strict CSP). */
 .viz-m-carro { --c: #ff6b4a; }
-.viz-m-renovaveis { --c: #b87708; }
+.viz-m-renovaveis { --c: #84cc16; }
 .viz-m-ohmigo { --c: #22c55e; }
 .viz-m-voltaria { --c: #2f5bd0; }
 .viz-m-ceme { --c: #db2777; }
