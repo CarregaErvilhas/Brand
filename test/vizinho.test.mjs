@@ -45,7 +45,7 @@ test('eligibleSites includes all 9 public sites including renovaveis, cabosolto 
   const v = loadVizinho();
   const all = v.eligibleSites(GROUP.sites, '');
   const ids = Array.from(all, (s) => s.id);
-  assert.deepEqual(ids, ['carro', 'renovaveis', 'ohmigo', 'voltaria', 'ceme', 'nap', 'oop', 'cabosolto', 'pano']);
+  assert.deepEqual(ids, ['carro', 'ohmigo', 'voltaria', 'nap', 'oop', 'renovaveis', 'cabosolto', 'ceme', 'pano']);
 
   const fromCarro = v.eligibleSites(GROUP.sites, 'carro').map((s) => s.id);
   assert.equal(fromCarro.length, 8);

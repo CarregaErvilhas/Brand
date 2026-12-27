@@ -83,35 +83,6 @@
       }
     },
     {
-      "id": "renovaveis",
-      "name": {
-        "pt": "Renováveis",
-        "en": "Renováveis"
-      },
-      "host": "renovaveis.net",
-      "url": "https://renovaveis.net/",
-      "repo": "https://github.com/CarregaErvilhas/Renovaveis",
-      "private": false,
-      "colour": "#b87708",
-      "mascot": {
-        "file": "grupo/renovaveis.svg",
-        "width": 260,
-        "height": 300,
-        "alt": {
-          "pt": "O moinho do Renováveis, caiado e ocre, com velas feitas de painéis solares",
-          "en": "The Renováveis windmill, whitewashed and ochre, with sails made of solar panels"
-        }
-      },
-      "desc": {
-        "pt": "As energias renováveis em Portugal explicadas a quem as quer usar: painéis, vento, água, geotermia, baterias e comunidades de energia. Cada facto com a lei e a fonte.",
-        "en": "Renewable energy in Portugal explained for the people who want to use it: solar panels, wind, water, geothermal, batteries and energy communities. Every fact with the law and its source."
-      },
-      "short": {
-        "pt": "Sol, vento, água e calor da terra em Portugal, com a lei e a fonte.",
-        "en": "Sun, wind, water and the Earth's heat in Portugal, with the law and its source."
-      }
-    },
-    {
       "id": "ohmigo",
       "name": {
         "pt": "ohmigo",
@@ -168,35 +139,6 @@
       "short": {
         "pt": "A lei e as regras da mobilidade elétrica, escritas para assistentes de IA.",
         "en": "The law and rules of electric mobility, written for AI assistants."
-      }
-    },
-    {
-      "id": "ceme",
-      "name": {
-        "pt": "Comparador CEME",
-        "en": "EV Tariff Comparison"
-      },
-      "host": "ceme.ocarroeletrico.com",
-      "url": "https://ceme.ocarroeletrico.com/",
-      "repo": "https://github.com/CarregaErvilhas/CEME",
-      "private": false,
-      "colour": "#db2777",
-      "mascot": {
-        "file": "grupo/ceme.svg",
-        "width": 260,
-        "height": 300,
-        "alt": {
-          "pt": "A mascote do Comparador CEME, uma calculadora cor-de-rosa com um raio no ecrã",
-          "en": "The EV Tariff Comparison mascot, a pink calculator with a lightning bolt on its screen"
-        }
-      },
-      "desc": {
-        "pt": "Compara os tarifários de quem te vende a energia na rede MOBI.E. Faz as contas com as tarifas de acesso às redes, o preço do mercado ibérico e os impostos, à hora a que carregas.",
-        "en": "Compares the tariffs of the companies that sell energy on the MOBI.E network. It does the maths with the grid access tariffs, the Iberian market price and the taxes, at the hour you charge."
-      },
-      "short": {
-        "pt": "Compara os tarifários de quem te vende a energia na rede MOBI.E.",
-        "en": "Compare the tariffs of the companies that sell energy on the MOBI.E network."
       }
     },
     {
@@ -259,6 +201,35 @@
       }
     },
     {
+      "id": "renovaveis",
+      "name": {
+        "pt": "Renováveis",
+        "en": "Renováveis"
+      },
+      "host": "renovaveis.net",
+      "url": "https://renovaveis.net/",
+      "repo": "https://github.com/CarregaErvilhas/Renovaveis",
+      "private": false,
+      "colour": "#b87708",
+      "mascot": {
+        "file": "grupo/renovaveis.svg",
+        "width": 260,
+        "height": 300,
+        "alt": {
+          "pt": "O moinho do Renováveis, caiado e ocre, com velas feitas de painéis solares",
+          "en": "The Renováveis windmill, whitewashed and ochre, with sails made of solar panels"
+        }
+      },
+      "desc": {
+        "pt": "As energias renováveis em Portugal explicadas a quem as quer usar: painéis, vento, água, geotermia, baterias e comunidades de energia. Cada facto com a lei e a fonte.",
+        "en": "Renewable energy in Portugal explained for the people who want to use it: solar panels, wind, water, geothermal, batteries and energy communities. Every fact with the law and its source."
+      },
+      "short": {
+        "pt": "Sol, vento, água e calor da terra em Portugal, com a lei e a fonte.",
+        "en": "Sun, wind, water and the Earth's heat in Portugal, with the law and its source."
+      }
+    },
+    {
       "id": "cabosolto",
       "name": {
         "pt": "Cabo Solto",
@@ -285,6 +256,35 @@
       "short": {
         "pt": "Jogo ao ar livre: escolhe o tempo e vai caçar fotos e respostas dos postos.",
         "en": "Outdoor game: pick a time and go hunt for missing EV charger photos and answers."
+      }
+    },
+    {
+      "id": "ceme",
+      "name": {
+        "pt": "Comparador CEME",
+        "en": "EV Tariff Comparison"
+      },
+      "host": "ceme.ocarroeletrico.com",
+      "url": "https://ceme.ocarroeletrico.com/",
+      "repo": "https://github.com/CarregaErvilhas/CEME",
+      "private": false,
+      "colour": "#db2777",
+      "mascot": {
+        "file": "grupo/ceme.svg",
+        "width": 260,
+        "height": 300,
+        "alt": {
+          "pt": "A mascote do Comparador CEME, uma calculadora cor-de-rosa com um raio no ecrã",
+          "en": "The EV Tariff Comparison mascot, a pink calculator with a lightning bolt on its screen"
+        }
+      },
+      "desc": {
+        "pt": "Compara os tarifários de quem te vende a energia na rede MOBI.E. Faz as contas com as tarifas de acesso às redes, o preço do mercado ibérico e os impostos, à hora a que carregas.",
+        "en": "Compares the tariffs of the companies that sell energy on the MOBI.E network. It does the maths with the grid access tariffs, the Iberian market price and the taxes, at the hour you charge."
+      },
+      "short": {
+        "pt": "Compara os tarifários de quem te vende a energia na rede MOBI.E.",
+        "en": "Compare the tariffs of the companies that sell energy on the MOBI.E network."
       }
     },
     {
