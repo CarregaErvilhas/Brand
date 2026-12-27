@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 300"><defs><linearGradient id="shineM" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".34"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
+<ellipse cx="130" cy="287" rx="86" ry="9" fill="#0f172a" opacity=".12"/>
+<!-- left arm, on the hip -->
+<path d="M74 196 Q34 204 42 238" stroke="#b87708" stroke-width="15" fill="none" stroke-linecap="round"/>
+<circle cx="43" cy="242" r="12" fill="#d08a14"/>
+<!-- right arm, waving -->
+<g class="arm-wave"><path d="M186 200 Q226 200 230 164" stroke="#b87708" stroke-width="15" fill="none" stroke-linecap="round"/><circle cx="230" cy="158" r="13" fill="#d08a14"/></g>
+<!-- tower -->
+<path d="M88 108 Q90 98 100 98 H160 Q170 98 172 108 L200 262 Q202 280 184 280 H76 Q58 280 60 262 Z" fill="#fdf8ec" stroke="#8f5a04" stroke-width="3.5"/>
+<path d="M62 250 L198 250 L200 262 Q202 280 184 280 H76 Q58 280 60 262 Z" fill="#b87708"/>
+<path d="M88 108 Q90 98 100 98 H160 Q170 98 172 108 L200 262 Q202 280 184 280 H76 Q58 280 60 262 Z" fill="url(#shineM)"/>
+<!-- cap -->
+<path d="M80 114 Q84 62 130 58 Q176 62 180 114 Q130 126 80 114 Z" fill="#b87708"/>
+<path d="M94 102 Q98 74 122 68" stroke="#fff" stroke-width="5" stroke-linecap="round" fill="none" opacity=".35"/>
+<!-- three sails: a solar panel on each -->
+<g transform="rotate(0 130 98)"><rect x="126" y="12" width="8" height="86" rx="4" fill="#6b4303"/><rect x="113" y="10" width="34" height="62" rx="7" fill="#1d5fa8" stroke="#143f73" stroke-width="3"/><path d="M130 12 V70 M115 26 H145 M115 41 H145 M115 56 H145" stroke="#7cc0f5" stroke-width="2.4"/><path d="M118 15 H128 V24 H118 Z" fill="#fff" opacity=".35"/></g>
+<g transform="rotate(120 130 98)"><rect x="126" y="12" width="8" height="86" rx="4" fill="#6b4303"/><rect x="113" y="10" width="34" height="62" rx="7" fill="#1d5fa8" stroke="#143f73" stroke-width="3"/><path d="M130 12 V70 M115 26 H145 M115 41 H145 M115 56 H145" stroke="#7cc0f5" stroke-width="2.4"/><path d="M118 15 H128 V24 H118 Z" fill="#fff" opacity=".35"/></g>
+<g transform="rotate(240 130 98)"><rect x="126" y="12" width="8" height="86" rx="4" fill="#6b4303"/><rect x="113" y="10" width="34" height="62" rx="7" fill="#1d5fa8" stroke="#143f73" stroke-width="3"/><path d="M130 12 V70 M115 26 H145 M115 41 H145 M115 56 H145" stroke="#7cc0f5" stroke-width="2.4"/><path d="M118 15 H128 V24 H118 Z" fill="#fff" opacity=".35"/></g>
+<circle cx="130" cy="98" r="13" fill="#facc15" stroke="#ca8a04" stroke-width="3"/>
+<!-- face -->
+<g class="blink"><ellipse cx="106" cy="172" rx="11.5" ry="14.5" fill="#0f172a"/><ellipse cx="154" cy="172" rx="11.5" ry="14.5" fill="#0f172a"/><circle cx="110" cy="166" r="4.5" fill="#fff"/><circle cx="158" cy="166" r="4.5" fill="#fff"/></g>
+<ellipse cx="90" cy="198" rx="12" ry="8" fill="#fb7185" opacity=".6"/><ellipse cx="170" cy="198" rx="12" ry="8" fill="#fb7185" opacity=".6"/>
+<path d="M112 200 Q130 218 148 200" stroke="#0f172a" stroke-width="7" fill="#7f1d1d" stroke-linecap="round" stroke-linejoin="round"/>
+<!-- the group's bolt -->
+<path d="M137 220 L113 251 H128 L120 275 L147 241 H132 Z" fill="#facc15" stroke="#ca8a04" stroke-width="3" stroke-linejoin="round"/>
+</svg>

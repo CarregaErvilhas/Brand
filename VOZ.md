@@ -27,6 +27,7 @@ Nos sítios onde o site se apresenta (a página do grupo, o balão ao lado da ma
 | Site | Título da página do grupo | Balão |
 | --- | --- | --- |
 | O Carro Elétrico | Explicar é connosco. Para o resto, temos vizinhos. | Fui entrevistar os vizinhos. |
+| Renováveis | Eu aproveito o que a terra dá. Para o resto, tenho vizinhos. | Bons ventos me trouxeram ao bairro. |
 | ohmigo | Eu ligo-te aos preços. Para o resto, apresento-te os amigos. | Somos todos da mesma tomada! |
 | Voltaria | Eu guardo as regras. Cada pergunta tem a sua prateleira. | Fiz um índice dos vizinhos. |
 | Comparador CEME | Eu só faço contas. Para o resto, há outros sites. | Somei os sites do grupo. Deu isto. |
@@ -44,7 +45,7 @@ O título diz o que eu faço e quem faz o resto. Os outros sites são "os vizinh
 - **Nomes como as entidades os escrevem:** MOBI.E (em maiúsculas), DGEG, UVE, NAP, CEME, OPC, DPC.
 - **NAP, e não PAN.** É o nome que vem do AFIR. De vez em quando explica-se: "NAP, o Ponto de Acesso Nacional (PAN)".
 - **Termos do glossário do Voltaria** (`glossario.md` no Voltaria). Os anglicismos que lá estão (wallbox, eMSP, kilowatt) usam-se; os outros não ("charging" não).
-- **Os nomes dos sites escrevem-se sempre igual:** O Carro Elétrico (com "d'O" na contração), ohmigo (sempre em minúsculas, mesmo no início da frase), Voltaria, Comparador CEME ("EV Tariff Comparison" em inglês), Postos PT, olh'o'posto (minúsculas, com os dois apóstrofos), Panoramax, AmpereArchive.
+- **Os nomes dos sites escrevem-se sempre igual:** O Carro Elétrico (com "d'O" na contração), Renováveis (também em inglês), ohmigo (sempre em minúsculas, mesmo no início da frase), Voltaria, Comparador CEME ("EV Tariff Comparison" em inglês), Postos PT, olh'o'posto (minúsculas, com os dois apóstrofos), Panoramax, AmpereArchive.
 
 ## Proibido
 

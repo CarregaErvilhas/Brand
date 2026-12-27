@@ -2,11 +2,12 @@
 
 De onde vem o nome de cada site e da sua mascote, e como se escreve.
 
-Os nomes próprios do grupo são todos trocadilhos com a energia: uma unidade elétrica (volt, ohm, ampere) colada a uma palavra do dia a dia, muitas vezes pelo som, como se diz em voz alta. Os sites que não têm trocadilho (O Carro Elétrico, Comparador CEME, Postos PT) têm o nome do que fazem.
+Os nomes próprios do grupo são todos trocadilhos com a energia: uma unidade elétrica (volt, ohm, ampere) colada a uma palavra do dia a dia, muitas vezes pelo som, como se diz em voz alta. Os sites que não têm trocadilho (O Carro Elétrico, Renováveis, Comparador CEME, Postos PT) têm o nome do que fazem.
 
 | Nome | De onde vem | Como se escreve |
 | --- | --- | --- |
-| **O Carro Elétrico** | O assunto do grupo. É o site principal, e o domínio dele é o de todos os outros (`*.ocarroeletrico.com`) | Com maiúsculas. Na contração: "d'O Carro Elétrico" |
+| **O Carro Elétrico** | O assunto do grupo. É o site principal, e o domínio dele é o de quase todos os outros (`*.ocarroeletrico.com`) | Com maiúsculas. Na contração: "d'O Carro Elétrico" |
+| **Renováveis** | O assunto do site: as energias renováveis em Portugal. Tem domínio próprio, `renovaveis.net`, porque o assunto não é o carro | Com maiúscula e com acento, também em inglês; sem acento no domínio e nos nomes técnicos (`Renovaveis`) |
 | **ohmigo** | "ohm" + "amigo", lido "oh migo": o teu amigo dos carregamentos | Sempre em minúsculas, mesmo no início da frase |
 | **Ohmi**, a mascote do ohmigo | "ohm" + "oh mi", à inglesa (*oh my*) | Com maiúscula |
 | **Voltaria** | "volt" + "voltar a ler": o livro a que se volta para ler as regras | Com maiúscula |
@@ -22,5 +23,5 @@ Os nomes próprios do grupo são todos trocadilhos com a energia: uma unidade el
 
 - Um nome próprio é um trocadilho com a energia: uma unidade ou um termo elétrico colado a uma palavra do dia a dia, de preferência pelo som. Se não houver trocadilho, o nome diz o que o site faz.
 - Lê-se bem em português. Confirma como se lê em minúsculas seguidas, porque é assim que aparece no domínio.
-- Fica em `<nome>.ocarroeletrico.com`.
+- Fica em `<nome>.ocarroeletrico.com`, salvo se o assunto pedir domínio próprio (`renovaveis.net`).
 - A mascote pode ter nome próprio, curto e com maiúscula (Ohmi, Pic).

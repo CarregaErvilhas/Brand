@@ -41,15 +41,16 @@ function makeSeededRng(seed = 42) {
   };
 }
 
-test('eligibleSites includes all 8 public sites including cabosolto & pano and excludes ampere & current', () => {
+test('eligibleSites includes all 9 public sites including renovaveis, cabosolto & pano and excludes ampere & current', () => {
   const v = loadVizinho();
   const all = v.eligibleSites(GROUP.sites, '');
   const ids = Array.from(all, (s) => s.id);
-  assert.deepEqual(ids, ['carro', 'ohmigo', 'voltaria', 'ceme', 'nap', 'oop', 'cabosolto', 'pano']);
+  assert.deepEqual(ids, ['carro', 'renovaveis', 'ohmigo', 'voltaria', 'ceme', 'nap', 'oop', 'cabosolto', 'pano']);
 
   const fromCarro = v.eligibleSites(GROUP.sites, 'carro').map((s) => s.id);
-  assert.equal(fromCarro.length, 7);
+  assert.equal(fromCarro.length, 8);
   assert.ok(!fromCarro.includes('carro'));
+  assert.ok(fromCarro.includes('renovaveis'));
   assert.ok(fromCarro.includes('cabosolto'));
   assert.ok(fromCarro.includes('pano'));
   assert.ok(!fromCarro.includes('ampere'));
@@ -76,6 +77,7 @@ test('detectCurrentSite uses explicit id or falls back to hostname', () => {
   assert.equal(v.detectCurrentSite(GROUP.sites, '', 'www.OCarroEletrico.com'), 'carro');
   assert.equal(v.detectCurrentSite(GROUP.sites, '', 'postos.ocarroeletrico.com'), 'nap');
   assert.equal(v.detectCurrentSite(GROUP.sites, '', 'cabosolto.ocarroeletrico.com'), 'cabosolto');
+  assert.equal(v.detectCurrentSite(GROUP.sites, '', 'renovaveis.net'), 'renovaveis');
   assert.equal(v.detectCurrentSite(GROUP.sites, '', 'panoramax.ocarroeletrico.com'), 'pano');
   assert.equal(v.detectCurrentSite(GROUP.sites, '', 'localhost'), '');
 });
@@ -127,13 +129,13 @@ test('pickNeighbour keeps the same neighbour during one visit', () => {
   assert.equal(second.id, first.id);
 });
 
-test('pickNeighbour cycles through all 7 neighbours without repeats before reshuffling', () => {
+test('pickNeighbour cycles through all 8 neighbours without repeats before reshuffling', () => {
   const v = loadVizinho();
   const local = makeStorage();
   const rng = makeSeededRng(123);
 
   const firstCycle = [];
-  for (let i = 0; i < 7; i++) {
+  for (let i = 0; i < 8; i++) {
     const pick = v.pickNeighbour(GROUP.sites, {
       currentId: 'carro',
       localStorage: local,
@@ -142,20 +144,20 @@ test('pickNeighbour cycles through all 7 neighbours without repeats before reshu
     });
     firstCycle.push(pick.id);
   }
-  assert.equal(new Set(firstCycle).size, 7);
+  assert.equal(new Set(firstCycle).size, 8);
   assert.ok(firstCycle.includes('cabosolto'));
   assert.ok(firstCycle.includes('pano'));
   assert.ok(!firstCycle.includes('carro'));
   assert.ok(!firstCycle.includes('ampere'));
 
-  // Visit #8 starts a new deck and must not immediately repeat visit #7.
-  const eighth = v.pickNeighbour(GROUP.sites, {
+  // Visit #9 starts a new deck and must not immediately repeat visit #8.
+  const ninth = v.pickNeighbour(GROUP.sites, {
     currentId: 'carro',
     localStorage: local,
     sessionStorage: makeStorage(),
     rng
   });
-  assert.notEqual(eighth.id, firstCycle[6]);
+  assert.notEqual(ninth.id, firstCycle[7]);
 });
 
 test('pickNeighbour avoids advertising the referrer site even when it is last in queue', () => {
@@ -178,7 +180,7 @@ test('pickNeighbour avoids advertising the referrer site even when it is last in
   // shuffled alternatives for repeated visits from the same referrer.
   const rest = JSON.parse(local.getItem('oce.vizinho.queue'));
   assert.equal(rest[0], 'ohmigo');
-  assert.equal(rest.length, 6);
+  assert.equal(rest.length, 7);
   assert.ok(!rest.includes(pick.id));
 });
 
@@ -191,7 +193,7 @@ test('pickNeighbour rotates all alternatives across repeated visits from the sam
   const rng = makeSeededRng(17);
 
   const seen = [];
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 7; i++) {
     const pick = v.pickNeighbour(GROUP.sites, {
       currentId: 'carro',
       referrer: 'https://ohmigo.ocarroeletrico.com/',
@@ -202,7 +204,7 @@ test('pickNeighbour rotates all alternatives across repeated visits from the sam
     assert.notEqual(pick.id, 'ohmigo');
     seen.push(pick.id);
   }
-  assert.equal(new Set(seen).size, 6);
+  assert.equal(new Set(seen).size, 7);
 
   // Next visit from a different referrer picks the pending ohmigo.
   const next = v.pickNeighbour(GROUP.sites, {
@@ -262,7 +264,7 @@ test('pickNeighbour avoids both referrer and previous pick on queue refill', () 
     assert.notEqual(pick.id, 'voltaria', `seed ${seed} repeated last pick`);
     // Remaining queue retains all 6 unpicked neighbours (including ohmigo and voltaria).
     const rest = JSON.parse(local.getItem('oce.vizinho.queue'));
-    assert.equal(rest.length, 6);
+    assert.equal(rest.length, 7);
     assert.ok(rest.includes('ohmigo'));
     assert.ok(rest.includes('voltaria'));
   }
@@ -303,7 +305,7 @@ test('pickNeighbour ignores inherited Object.prototype names in storage', () => 
     rng: makeSeededRng(11)
   });
   assert.ok(pick && typeof pick === 'object');
-  assert.ok(['ohmigo', 'voltaria', 'ceme', 'nap', 'oop', 'cabosolto', 'pano'].includes(pick.id));
+  assert.ok(['renovaveis', 'ohmigo', 'voltaria', 'ceme', 'nap', 'oop', 'cabosolto', 'pano'].includes(pick.id));
 });
 
 test('parseNonNegInt and parsePosNum handle absent, empty, zero and invalid values', () => {

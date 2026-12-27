@@ -83,6 +83,35 @@
       }
     },
     {
+      "id": "renovaveis",
+      "name": {
+        "pt": "Renováveis",
+        "en": "Renováveis"
+      },
+      "host": "renovaveis.net",
+      "url": "https://renovaveis.net/",
+      "repo": "https://github.com/CarregaErvilhas/Renovaveis",
+      "private": false,
+      "colour": "#b87708",
+      "mascot": {
+        "file": "grupo/renovaveis.svg",
+        "width": 260,
+        "height": 300,
+        "alt": {
+          "pt": "O moinho do Renováveis, caiado e ocre, com velas feitas de painéis solares",
+          "en": "The Renováveis windmill, whitewashed and ochre, with sails made of solar panels"
+        }
+      },
+      "desc": {
+        "pt": "As energias renováveis em Portugal explicadas a quem as quer usar: painéis, vento, água, geotermia, baterias e comunidades de energia. Cada facto com a lei e a fonte.",
+        "en": "Renewable energy in Portugal explained for the people who want to use it: solar panels, wind, water, geothermal, batteries and energy communities. Every fact with the law and its source."
+      },
+      "short": {
+        "pt": "Sol, vento, água e calor da terra em Portugal, com a lei e a fonte.",
+        "en": "Sun, wind, water and the Earth's heat in Portugal, with the law and its source."
+      }
+    },
+    {
       "id": "ohmigo",
       "name": {
         "pt": "ohmigo",
