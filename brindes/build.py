@@ -37,15 +37,18 @@ BRAND = HERE.parent
 SHOP = HERE / 'd3d'  # all the print shop needs, and nothing else
 
 # ---------- sizes, in mm ----------
-SIZE = 50.0      # longest side of the art, before the outline
-OUTLINE = 1.95   # outline around the art
-HOLE_R, RING_R = 2.0, 4.3
+SIZE = 42.5      # longest side of the art, before the outline
+OUTLINE = {'carro': .9, 'ohmigo': 1.95, 'nap': 1.95, 'oop': .9}  # around the art. 0.9 is two lines of the nozzle: no less
+EDGE = .9        # around the extra plate shapes: past the tallest letter, for one
+HOLE_R, RING_R = 2.0, 3.5  # 1.5 mm from the hole to the edge: a split ring has to go round it
+HOLE_RIM = .6    # what is left of the art above a hole that goes through it (the car's hat)
 HOLE_GAP = 1.3   # least distance from the hole to the art, when the ring is placed automatically
 BASE = 1.6       # thickness of the plate
 # Relief: total height at each level. REAR and BODY are the floor, solid colours side by side. FEAT sits on the floor and
 # TOP on FEAT, so what is below them stays whole: colours inlaid through each other leave holes between the letters.
 # 0.6 mm hides the colour below a light one; 0.4 is enough for TOP, which is dark or sits on a light colour.
 REAR, BODY, FEAT, TOP = 2.2, 2.4, 3.0, 3.4
+LETTERS = REAR   # lettering that lies on the plate: 0.6 mm above it, lower than the mascot. On the car's road it is FEAT
 
 WHITE, YELLOW, INK, CABLE = '#ffffff', '#facc15', '#0f172a', '#334155'
 DOMAIN = 'ocarroeletrico.com'
@@ -85,14 +88,14 @@ PRINT = {
         '#94a3b8': 'Silver', '#cbd5e1': 'Silver',  # pins and their tips
         '#ca8a04': 'Sunflower Yellow',  # bolt outline: as the bolt
     },
-    'nap': SHARED | {'#0b3b5c': 'Blue', '#0284c7': 'Cyan', '#7dd3fc': 'Light Gray', '#ca8a04': 'Pumpkin Orange'},
+    'nap': SHARED | {'#0b3b5c': 'Blue', '#0284c7': 'Cyan', '#7dd3fc': 'Light Gray', '#ca8a04': 'Sunflower Yellow'},
     'oop': SHARED | {'#15201c': 'Black', '#f2b33d': 'Sunflower Yellow', '#fce3a6': 'Beige', '#e6e9ee': 'Light Gray', '#93aad6': 'Silver'},
 }
 # filament -> what it colours, for the print shop: d3d/referencia.png, cores-hex.csv and README.md. The build stops if one is missing.
 # The order is the filament slots', plate first: the shop has them numbered, so add new ones at the end.
 PARTS = {
     'carro': {
-        'Brown': 'base, contorno, argola e interior da boca',
+        'Brown': 'base, contorno e interior da boca',
         'Black': 'pupilas, sorriso, pneus, fita do chapéu e pega do microfone',
         'Red': 'braços, espelhos e para-choques',
         'Orange': 'carroçaria, cabina e mãos',
@@ -120,7 +123,6 @@ PARTS = {
         'Jade White': 'brilho dos olhos e letras «ocarroeletrico.com»',
         'Maroon Red': 'interior da boca',
         'Sunflower Yellow': 'raio e letras «postos.»',
-        'Pumpkin Orange': 'contorno do raio',
     },
     'oop': {
         'Black': 'base, contorno, argola, cara e centro da lente',
@@ -137,9 +139,12 @@ PARTS = {
 # Preset names are Bambu Studio's own. version: the oldest that reads the project as it is; a newer one here would make
 # older installs warn.
 BAMBU = {
-    'version': '02.00.00.00', 'printer': 'Bambu Lab X1 Carbon', 'bed': 256, 'plate': 'Textured PEI Plate',
+    'version': '02.00.00.00', 'printer': 'Bambu Lab X1 Carbon', 'bed': 256, 'plate': 'High Temp Plate',  # Bambu Studio's name for the smooth PEI plate: the textured one marks the back
     'process': '0.20mm Standard @BBL X1C', 'filament': 'Bambu PLA Basic @BBL X1C', 'filament_id': 'GFA00',
     'tower': (175, 105),  # corner of the prime tower, mm: beside the keychain. Where Bambu Studio puts it, this many colours leave the plate
+    # Smooth faces: iron every top surface, not only the highest. Bambu Studio keeps these over the preset because write_bambu() lists them as changed.
+    # Arachne varies the line's width: the preset's Classic drops the bar of every small "e", and the address reads "ocarrocletrico".
+    'changed': {'ironing_type': 'top', 'top_surface_pattern': 'monotonicline', 'wall_generator': 'arachne'},
 }
 
 
@@ -305,7 +310,7 @@ def glyphs(text):
     return out, x
 
 
-def path_text(line, parts, pad=0, track=.04):
+def path_text(line, parts, pad=0, track=.06):
     """Write along a line, stretched to fill it. Letters stand to the left of the reading direction,
     their x-height centred on the line. parts = [(text, colour)]. Returns [(shape, colour)]."""
     colours = [c for t, c in parts for _ in t]
@@ -326,14 +331,21 @@ def path_text(line, parts, pad=0, track=.04):
     return [(P(unary_union(v).buffer(.15)), c) for c, v in out.items()]
 
 
-def write(regs, *args, **kw):
+def band(cx, cy, r, a0, a1, letters):
+    """The plate under curved lettering: an arc as wide as its tallest letter needs, so none makes a bump."""
+    top = max(Point(p).distance(Point(cx, cy)) for g, _ in letters for q in polys(g) for p in q.exterior.coords)
+    return arc(cx, cy, r, a0, a1).buffer(top - r, 32)
+
+
+def write(regs, *args, z=LETTERS, **kw):
     for g, c in path_text(*args, **kw):
-        regs = paint(regs, g, c, text=True)
+        regs = paint(regs, g, c, z, text=True)
     return regs
 
 
 # ---------- the designs ----------
-# Each returns (regions, outline colour, ring centre (x, y or None = as low as it fits), extra plate shape or None).
+# Each returns (regions, outline colour, ring centre (x, y; None = as low as it fits, 'in' = through the top of the art), extra plate shape
+# and, only where the plate is cut out, the shape to open).
 def carro(for_3d=False):
     """The address is the road he drives on. The main site has no subdomain."""
     # 27 is the press card and 28 its IMPRENSA lettering: unreadable on a keychain, so the hat stays plain.
@@ -343,26 +355,38 @@ def carro(for_3d=False):
     R = flatten('carro', els)
     road = box(-12, 279, 272, 325).buffer(-12).buffer(12)
     R = paint(R, road.difference(unary_union([r[0] for r in R]).buffer(.01)), CABLE, BODY)
-    R = write(R, LineString([(3, 299), (257, 299)]), [(DOMAIN, WHITE)])
+    R = write(R, LineString([(3, 299), (257, 299)]), [(DOMAIN, WHITE)], z=FEAT)
     for x in range(1, 250, 34):
-        R = paint(R, box(x, 314.5, x + 20, 318), YELLOW, FEAT)
-    return R, '#7a2614', (130, None), None
+        R = paint(R, box(x, 314, x + 20, 318.7), YELLOW, FEAT)
+    # Straight plate from the microphone down the arm: without it there is a notch at the hand.
+    shape = {i: g for i, _, g, *_ in els}
+    return R, '#7a2614', (130, 'in'), unary_union([shape[29], shape[31], shape[33]]).convex_hull
 
 
 def ohmigo(for_3d=False):
     """The address climbs the left side; the cable stays at the bottom, in the near-black of the eyes."""
     R = recolour(flatten('ohmigo', elements('ohmigo')), '#999773', '#fb7185', keep_shine=False)  # blended cheeks look brown: solid pink
+    address = arc(130, 150, 150, -160, -20), [('ohmigo.', YELLOW), (DOMAIN, WHITE)]
+    # The cable is as high as the letters, so it stops short of them.
+    clear = unary_union([g for g, _ in path_text(*address)]).buffer(6)
+    def cable(g):
+        g = max(polys(g.difference(clear)), key=lambda p: p.area)
+        return P(g.buffer(-3.5).buffer(3.5).union(g.intersection(box(100, 250, 160, 262))))  # a round end, but square against the body
+    R = [(cable(g) if c == CABLE else g, c, *rest) for g, c, *rest in R]
     R = recolour(R, CABLE, INK, keep_shine=False)
-    R = write(R, arc(130, 150, 150, -160, -20), [('ohmigo.', YELLOW), (DOMAIN, WHITE)])
-    return R, '#14532d', (130, 27), None
+    R = write(R, *address)
+    # No plate between the address and the body. 18.2 is past the "g" and its outline, so the edge is an arc.
+    gap = Polygon([(130, 150), *address[0].coords]).difference(address[0].buffer(18.2))
+    return R, '#14532d', (130, 20), band(130, 150, 150, -160, -20, path_text(*address)), gap
 
 
 def nap(for_3d=False):
     """"postos." climbs one side, the ring sits on top, the domain runs down the other."""
     right, left = arc(130, 108, 110.5, 20, 152), arc(130, 108, 110.5, -73, -22)
-    R = write(flatten('nap', elements('nap')), right, [(DOMAIN, WHITE)])
-    R = write(R, left, [('postos.', YELLOW)])
-    return R, '#0b3b5c', (130, None), unary_union([right, left]).buffer(11.5, 32)
+    domain, sub = (right, [(DOMAIN, WHITE)]), (left, [('postos.', YELLOW)])
+    R = write(write(flatten('nap', elements('nap')), *domain), *sub)
+    letters = path_text(*domain) + path_text(*sub)
+    return R, '#0b3b5c', (130, None), band(130, 108, 110.5, 20, 152, letters).union(band(130, 108, 110.5, -73, -22, letters))
 
 
 def oop(for_3d=False):
@@ -370,7 +394,9 @@ def oop(for_3d=False):
     R = recolour(flatten('oop', elements('oop')), '#2c4a6b', '#93aad6')  # dark-theme blue: the other vanishes on the outline
     ring = arc(100, 91.9, 84, 70, 294)
     R = write(R, LineString(list(ring.coords)[::-1]), [('olhaoposto.', '#f2b33d'), (DOMAIN, WHITE)], track=.11)
-    return R, '#15201c', (119, 17), ring.buffer(10.5, 32)
+    # 9.1 is as far as the "p" reaches, so the edge is one clean arc. The rays need more plate than the thin outline, or they snap.
+    rays = unary_union([g for i, _, g, *_ in elements('oop') if i < 3])
+    return R, '#15201c', (123, 14), ring.buffer(9.1, 32).union(rays.buffer(4.5, 32))
 
 
 DESIGNS = {'carro': (carro, 'o-carro-eletrico'), 'ohmigo': (ohmigo, 'ohmigo'), 'nap': (nap, 'postos-pt'), 'oop': (oop, 'pic')}
@@ -477,7 +503,7 @@ def write_bambu(path, parts, title):
         'filament_settings_id': [BAMBU['filament']] * n, 'filament_ids': [BAMBU['filament_id']] * n,
         'flush_volumes_matrix': [str(purge(a, b)) for a in slots for b in slots],
         'wipe_tower_x': [str(BAMBU['tower'][0])], 'wipe_tower_y': [str(BAMBU['tower'][1])],
-        'different_settings_to_system': [''] * (n + 2), 'inherits_group': [''] * (n + 2),
+        **BAMBU['changed'], 'different_settings_to_system': [';'.join(sorted(BAMBU['changed']))] + [''] * (n + 1), 'inherits_group': [''] * (n + 2),
     }
     write_package(path, model, {
         'Metadata/model_settings.config': XML + f'<config><object id="{last}"><metadata key="name" value="{title}"/><metadata key="extruder" value="1"/>{conf}</object>'
@@ -490,24 +516,36 @@ def write_bambu(path, parts, title):
 # ---------- one keychain ----------
 def produce(mid):
     design, name = DESIGNS[mid]
-    regs, dark, (x, y), extra = design()
+    regs, dark, (x, y), extra, *gap = design()
     art = unary_union([r[0] for r in regs])
     b = art.bounds
     k = SIZE / max(b[2] - b[0], b[3] - b[1])
 
     def mm(g):
         return affinity.scale(g, k, k, origin=(0, 0))
-    art, x = mm(art), x * k
+    art, x, through = mm(art), x * k, y == 'in'
     if y is None:
         y = art.bounds[1] - 8
         while Point(x, y + .05).distance(art) > HOLE_R + HOLE_GAP:
             y += .05
+    elif y == 'in':
+        y = art.bounds[1] + HOLE_RIM + HOLE_R
     else:
         y *= k
-    plate = fill_holes((art.union(mm(extra)) if extra else art).buffer(OUTLINE, 32)).union(Point(x, y).buffer(RING_R, 64))
-    plate = fill_holes(plate.buffer(1.2, 32).buffer(-1.2, 32)).difference(Point(x, y).buffer(HOLE_R, 64))
-    assert plate.geom_type == 'Polygon' and len(plate.interiors) == 1, f'{mid}: the plate must be one piece with one hole'
-    assert Point(x, y).distance(art) > HOLE_R + 1, f'{mid}: the hole is too close to the art'
+    drawn = mm(unary_union([g for g, _, _, _, text in regs if not text]))  # the lettering has its own plate in extra, or the outline would follow each letter
+    plate = fill_holes(drawn.buffer(OUTLINE[mid], 32).union(mm(extra).buffer(EDGE, 32))).union(Point(x, y).buffer(RING_R, 64))
+    hole = Point(x, y).buffer(HOLE_R, 64)
+    plate = fill_holes(plate.buffer(1.2, 32).buffer(-1.2, 32)).difference(hole)
+    windows = []
+    if gap:  # rounded, and never within 3.5 mm of the edge, so what holds the address stays strong
+        opened = mm(gap[0]).difference(drawn.buffer(1.2, 32)).intersection(Polygon(plate.exterior).buffer(-3.5))
+        windows = [p for p in polys(opened.buffer(-1.3, 32).buffer(1.3, 32)) if p.area > 8]
+        plate = plate.difference(unary_union(windows))
+    assert plate.geom_type == 'Polygon' and len(plate.interiors) == 1 + len(windows), f'{mid}: the plate must be one piece with one hole, besides the windows'
+    assert through or Point(x, y).distance(art) > HOLE_R + 1, f'{mid}: the hole is too close to the art'
+    assert plate.exterior.distance(art) > EDGE - .1, f'{mid}: the plate is too thin around the art'
+    wall = plate.exterior.distance(hole)
+    assert abs(wall - (RING_R - HOLE_R)) < .1, f'{mid}: the hole is {wall:.2f} mm from the edge'
     ox, oy, x1, y1 = plate.bounds
     w, h = x1 - ox, y1 - oy
 
@@ -519,7 +557,7 @@ def produce(mid):
     flat = [(P(plate), dark, None, 0, False)]
     for g, c, s, _, _ in visible(regs):
         s = tuple(v * k - o for v, o in zip(s, (ox, oy, ox, oy))) if s else None
-        flat.append((P(place(mm(g)).simplify(.004)), c, s, 0, False))
+        flat.append((P(place(mm(g).difference(hole)).simplify(.004)), c, s, 0, False))
     doc = svg(w, h, flat, (float(m[1]), float(m[2])) if m else (0, .5))
     (HERE / 'svg' / f'{name}.svg').write_text(doc, encoding='utf-8')
 
@@ -529,7 +567,7 @@ def produce(mid):
     for g, c, _, z, t in design(for_3d=True)[0]:
         same.setdefault((printed_as[c], z, t), []).append(g)
     for (c, z, t), v in same.items():
-        g = place(mm(unary_union(v)))
+        g = place(mm(unary_union(v)).difference(hole))
         g = P(unary_union([p for p in polys(g.buffer(-.08).buffer(.08).simplify(.004)) if p.area > .12]))  # drop slivers
         if not g.is_empty:
             by.setdefault((c, t), []).append((g, z))
@@ -648,10 +686,10 @@ Quatro porta-chaves, cada um no seu projeto do Bambu Studio, com as cores já at
 
 ## O que fazer aos 3MF
 
-Usa só os ficheiros desta pasta. Os anteriores têm outras cores e dão o aviso "The 3mf is not from Bambu Lab".
+Usa só os ficheiros desta pasta. Os anteriores têm os mesmos nomes, mas são maiores e têm outras definições: apaga-os.
 
 1. **Abre o ficheiro** no Bambu Studio, em File > Open Project. Se o arrastares para a janela, escolhe "Open as project". "Import geometry only" deixa a configuração de fora.
-2. **Confirma a impressora.** O projeto vem para uma X1 Carbon com bico de 0,4 mm, placa Textured PEI e o perfil "0.20mm Standard". Se usares outra, muda-a e confirma que as cores ficaram iguais.
+2. **Confirma a impressora.** O projeto vem para uma X1 Carbon com bico de 0,4 mm, placa PEI lisa (Smooth PEI, «High Temp Plate» no ficheiro) e o perfil "0.20mm Standard". Se usares outra, muda-a e confirma que as cores ficaram iguais.
 3. **Carrega os filamentos** pela ordem das tabelas em baixo. Cada AMS leva 4: com 9 cores são precisos 3. Se usares "Sync info", confirma no fim que cada número continua na cor certa.
 4. **Recalcula a purga.** Abre "Purging volumes" e carrega em "Re-calculate". O botão está a laranja porque os valores que vêm no ficheiro são aproximados.
 5. **Fatia** com "Slice plate" e compara com `referencia.png`.
@@ -661,6 +699,8 @@ Usa só os ficheiros desta pasta. Os anteriores têm outras cores e dão o aviso
 - **Escala:** imprime a 100 %. As letras são pequenas e não aguentam menos.
 - **Letras e pormenores:** assentam em cima. A estrada e os corpos são maciços por baixo deles, e cada pormenor só começa onde a cor de baixo acaba.
 - **Camadas:** 0,2 mm. O relevo sobe em degraus de 0,2 mm, e outra altura pode comê-los.
+- **Acabamento:** liso em todas as superfícies. O projeto traz o alisamento ligado (Quality > Ironing: «Top surfaces»): confirma que continua ligado e não uses a placa texturada, que marca o verso.
+- **Letras legíveis:** o projeto traz «Wall generator: Arachne» (Quality > Wall generator). Não mudes para «Classic»: os «e» pequenos perdem a barra e parecem «c». Depois de fatiar, confirma na pré-visualização que se lê «ocarroeletrico.com».
 - **Posição:** face para cima, sem suportes.
 - **Definições das letras:** são peças à parte, com nomes que começam por `texto_`, na lista "Objects". Podes dar-lhes definições próprias sem mexer no resto.
 - **Várias de uma vez:** copia a peça, cola as que quiseres e carrega na tecla A para as arrumar. As trocas de cor são as mesmas para uma ou para seis, por isso a purga também.
