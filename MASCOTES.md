@@ -21,6 +21,7 @@ As mascotes parecem da mesma família porque seguem as mesmas regras:
 | Mascote | Site | Como é | Cor |
 | --- | --- | --- | --- |
 | O carrinho repórter | O Carro Elétrico | Carro laranja com chapéu de imprensa e microfone: vai entrevistar e explica | `#ff6b4a` |
+| O moinho | Renováveis | Moinho de vento caiado, com capelo, faixa e braços ocre, três velas feitas de painéis solares azuis e o raio na base, a acenar | `#b87708` |
 | O Ohmi | ohmigo | Ficha elétrica verde com dois pinos cinzentos e o cabo atrás, a acenar | `#22c55e` |
 | O livro | Voltaria | Livro azul de capa dura, páginas creme, marcador amarelo e o raio na capa, a acenar | `#2f5bd0` |
 | A calculadora | Comparador CEME | Calculadora cor-de-rosa com o raio no ecrã | `#db2777` |
@@ -31,6 +32,8 @@ As mascotes parecem da mesma família porque seguem as mesmas regras:
 | (logótipo) | Panoramax | O logótipo do projeto Panoramax, sem cara: não é nosso e não se mexe | `#8f2a85` |
 
 **O Pic é a exceção.** Tem paleta própria (corpo `#F2B33D`, face `#15201C`, destaque `#2C4A6B`, objetiva `#E6E9EE`) e, em vez do raio, os raios do flash. Em tema escuro, o destaque passa a `#93AAD6`. Como `grupo/oop.svg` usa `@media (prefers-color-scheme: dark)` dentro do próprio SVG, carregado via `<img>` acompanha o esquema de cores (`color-scheme`) definido na imagem ou num ascendente (ou o tema do sistema/browser, por omissão), em vez de herdar as variáveis/classes de tema da página. As versões, os ícones e as regras dele estão em `Design/marca/LEIA-ME.md` no repositório do olh'o'posto.
+
+**O moinho tem o corpo caiado,** branco com contorno, como os moinhos de vento portugueses. A cor do site está no capelo, na faixa e nos braços. O azul das velas (`#1d5fa8`) é a segunda cor do site.
 
 ## Uma mascote nova
 
