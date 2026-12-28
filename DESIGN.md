@@ -17,7 +17,7 @@ Todos os sites têm o que os motores de busca e os assistentes de IA precisam pa
 
 - **`llms.txt`** na raiz, no formato de [llmstxt.org](https://llmstxt.org/): o que o site é, as páginas que contam e, onde o site tem, a API ou o MCP. Um `llms-full.txt` com o texto todo onde o conteúdo é de ler (O Carro Elétrico, Renováveis, Postos PT).
 - **`sitemap.xml`** com todas as páginas nas duas línguas, `lastmod` e `xhtml:link` (`hreflang` para `pt-PT`, `en` e `x-default`, onde a língua está no URL), e **`robots.txt`** a apontar para ele.
-- **IndexNow** depois de cada deploy, com o workflow partilhado do OCarroEletrico (`docs/shared-ci.md`). O olh'o'posto ainda não o tem.
+- **IndexNow** depois de cada deploy, com o workflow partilhado do repo `CarregaErvilhas/.github` (ver o README). O olh'o'posto ainda não o tem.
 - **Em cada página:**
   - `<html lang>` certo;
   - `<title>` até 60 caracteres e `<meta name="description">` até 160 caracteres;
