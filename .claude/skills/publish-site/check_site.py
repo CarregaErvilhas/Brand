@@ -27,7 +27,7 @@ AGENT = "Mozilla/5.0 (compatible; site-check)"
 # crawlers (GPTBot, ClaudeBot) are a separate choice and don't affect search.
 BOTS = ("Googlebot", "Bingbot", "OAI-SearchBot", "ChatGPT-User", "Claude-SearchBot", "Claude-User",
         "PerplexityBot", "Applebot")
-# The group's shared key, public by design (docs/shared-ci.md in OCarroEletrico).
+# The group's shared key, public by design (the README of CarregaErvilhas/.github).
 INDEXNOW_KEY = "5162276ff8f52857dee877725610e84e"
 SM = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
 XL = "{http://www.w3.org/1999/xhtml}link"

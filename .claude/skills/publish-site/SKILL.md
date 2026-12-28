@@ -22,7 +22,7 @@ The list of sites comes from `group.json`, so a new site is covered once it has 
 
 Fix it in the site's own repo, by PR and under that repo's `AGENTS.md`. Never in this one.
 
-- **IndexNow:** call the shared workflow from the site's `pages.yml` and serve the key file (`docs/shared-ci.md` in OCarroEletrico). A site that isn't on Pages submits from its own server, as ohmigo does in `src/indexnow.js`.
+- **IndexNow:** call the shared workflow from the site's `pages.yml` and serve the key file (the README of CarregaErvilhas/.github). A site that isn't on Pages submits from its own server, as ohmigo does in `src/indexnow.js`.
 - **Links from the other sites:** a new site needs its entry and mascot in `group.json`, then a release here. Each site picks it up when its `brand/` pointer moves.
 
 Submit only after the fixes are live. Run the check again first.
