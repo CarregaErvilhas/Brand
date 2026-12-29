@@ -6,16 +6,16 @@
  */
 
 /* Per-site colours from group.json (avoids inline styles under strict CSP). */
-.viz-m-carro { --c: #ff6b4a; }
-.viz-m-renovaveis { --c: #4d7c0f; }
-.viz-m-ohmigo { --c: #22c55e; }
-.viz-m-voltaria { --c: #2f5bd0; }
-.viz-m-ceme { --c: #db2777; }
-.viz-m-nap { --c: #0284c7; }
-.viz-m-oop { --c: #f2b33d; }
-.viz-m-cabosolto { --c: #0f5c59; }
-.viz-m-pano { --c: #8f2a85; }
-.viz-m-ampere { --c: #8b5cf6; }
+.viz-m-carro, .m-carro { --c: #ff6b4a; }
+.viz-m-renovaveis, .m-renovaveis { --c: #4d7c0f; }
+.viz-m-ohmigo, .m-ohmigo { --c: #22c55e; }
+.viz-m-voltaria, .m-voltaria { --c: #2f5bd0; }
+.viz-m-ceme, .m-ceme { --c: #db2777; }
+.viz-m-nap, .m-nap { --c: #0284c7; }
+.viz-m-oop, .m-oop { --c: #f2b33d; }
+.viz-m-cabosolto, .m-cabosolto { --c: #0f5c59; }
+.viz-m-pano, .m-pano { --c: #8f2a85; }
+.viz-m-ampere, .m-ampere { --c: #8b5cf6; }
 
 /* Discrete display-transition feature probe (zero inline styles for CSP). */
 .viz-probe {
