@@ -97,7 +97,7 @@ uv run --python 3.13 --with-requirements requirements.txt python stickers.py
 uv run --python 3.13 --with-requirements requirements.txt python magnets.py
 ```
 
-- They are not the keychains without the hole: a magnet bends where it is thin. `solid()` fills the hollows and rounds the corners, and the build stops if part of the outline is narrower than `STRONG`.
+- They are not the keychains without the hole: a magnet bends where it is thin. `solid()` fills the hollows and rounds the corners, and the build stops if the outline has a neck or a limb narrower than `STRONG`. Corner slivers under 2 mm² are let through.
 - The address is on something that belongs to the mascot: the car's road, Pic's lens ring, the water under the weathercock, Ohmi's speech bubble, the folded map Postos PT stands on, the price tag the calculator holds. A bowl shared by all of them was tried and rejected.
 - Cabo Solto promotes the game: tilted, out of a comic burst with `#CaçaAosPostos`. The open grin is only for this drawing; the mascot in `../grupo/` keeps the smirk.
 - Start from `../grupo/`, not from the keychains, which leave things out. Ohmi is taller and slimmer than there, in his own greens: brighter ones were tried and rejected. The car's press card is larger (`press_card()`), or IMPRENSA cannot be read.

@@ -171,8 +171,11 @@ def produce(mid):
     border = plate.exterior.distance(art) / U
     assert plate.contains(art) and border >= BORDER, f'{mid}: only {border:.2f} mm of border'
     r = STRONG / 2 * U
+    core = plate.buffer(-r, 32)
+    # A thin neck between two wide parts loses no area below, but it splits the core.
+    assert len(kc.polys(core)) == 1, f'{mid}: the outline has a neck narrower than {STRONG} mm'
     # A corner sharper than r leaves a sliver here; a thin limb leaves a whole piece.
-    thin = max((p.area for p in kc.polys(plate.difference(plate.buffer(-r, 32).buffer(r + .02 * U, 32)))), default=0) / U ** 2
+    thin = max((p.area for p in kc.polys(plate.difference(core.buffer(r + .02 * U, 32)))), default=0) / U ** 2
     assert thin < 2, f'{mid}: a {thin:.1f} mm2 piece of the outline is narrower than {STRONG} mm'
     m = re.search(r'stop-opacity="([.\d]+)"/>\s*<stop offset="([.\d]+)"', kc.source(mid))
     path = OUT / f'{name}.pdf'
