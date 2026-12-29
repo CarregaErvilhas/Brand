@@ -10,3 +10,19 @@ updates:
     cooldown:
       default-days: 14
     open-pull-requests-limit: 1
+  # The merch script's pinned libraries. CI does not run it: rebuild the
+  # pieces (brindes/AGENTS.md) before merging an update.
+  - package-ecosystem: "pip"
+    directory: "/brindes"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "09:00"
+    cooldown:
+      default-days: 14
+    open-pull-requests-limit: 1
+    groups:
+      patch-and-minor:
+        update-types:
+          - "minor"
+          - "patch"
