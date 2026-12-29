@@ -1,4 +1,6 @@
-# AGENTS.md: keychains
+# AGENTS.md: keychains, a sticker and magnets
+
+The sticker and the magnets have their own sections at the end; the rest is about the keychains.
 
 Four keychains made from the mascots: `carro`, `ohmigo`, `nap` (Postos PT) and `oop` (Pic). `build.py` is the only source. Never edit `svg/`, `stl/`, `3mf/`, `d3d/` or `previsao.png` by hand: change the script, rebuild, commit both.
 
@@ -70,3 +72,34 @@ Two builds on the same machine with the pinned versions give identical files. Th
 - `Purging volumes` shows in orange in Bambu Studio because `purge()` only approximates its values. `Re-calculate` there sets them for the shop's real filaments.
 - Some filament shops take only 4 colours plus the base. For that, draw eyes and mouth as cut-outs that show a black base, which saves a colour, and merge similar tones. That variant is not in this repo.
 - Supplier prices and emails stay out of this repo. So do supplier names, except for the folder `d3d/`, which the maintainer named.
+
+## Stickers
+
+`stickers.py` draws one sticker, for the chargers, with the functions of `build.py`, and writes `autocolantes/`: a PDF, an SVG and `previsao.png`. Never edit them by hand.
+
+```sh
+uv run --python 3.13 --with-requirements requirements.txt python stickers.py
+```
+
+- `pic-posto-140` asks for something: the photo that comes out of Pic has a QR code to the upload page (`UPLOAD`), which proposes the chargers around the phone. The build reads the code back.
+- It is cut to its outline, on white outdoor film with a removable adhesive. Clear film was tried and dropped: without white ink behind it, white is bare film and amber disappears on a dark surface.
+- Send the SVG when the shop traces the outline itself: it takes the page of the PDF for the shape.
+- Small round stickers of the seven mascots were drawn and dropped by the maintainer's choice.
+- The cut line is never in the PDF: a shop may print it.
+- PDFs are written by hand, to PDF/X-1a:2001: CMYK only, no fonts, no transparency, FOGRA39 as the output intent. The build checks that, but it is not a certified preflight.
+- Colours come from the `CMYK` table, set by hand. Print is duller than the screen, above all the green, the orange and the blue: do not chase the hex.
+
+## Magnets
+
+`magnets.py` draws seven fridge magnets cut to shape, at most 58 mm, and writes `imanes/`: a PDF each and `previsao.png`. It uses the drawing and PDF code of `stickers.py`, so what is said there about print holds here.
+
+```sh
+uv run --python 3.13 --with-requirements requirements.txt python magnets.py
+```
+
+- They are not the keychains without the hole: a magnet bends where it is thin. `solid()` fills the hollows and rounds the corners, and the build stops if part of the outline is narrower than `STRONG`.
+- The address is on something that belongs to the mascot: the car's road, Pic's lens ring, the water under the weathercock, Ohmi's speech bubble, the folded map Postos PT stands on, the price tag the calculator holds. A bowl shared by all of them was tried and rejected.
+- Cabo Solto promotes the game: tilted, out of a comic burst with `#CaçaAosPostos`. The open grin is only for this drawing; the mascot in `../grupo/` keeps the smirk.
+- Start from `../grupo/`, not from the keychains, which leave things out. Ohmi is taller and slimmer than there, in his own greens: brighter ones were tried and rejected. The car's press card is larger (`press_card()`), or IMPRENSA cannot be read.
+- With a subdomain, the address takes two lines: the subdomain large, in yellow, and the domain below, in white.
+- The outline is plain colour for at least `BORDER`, because the shop traces the cut itself. The cut line is not in the PDF.

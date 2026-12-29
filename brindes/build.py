@@ -631,15 +631,17 @@ def preview(results):
 TITLES = 'O Carro Elétrico', 'Ohmi', 'Postos PT', 'Pic'
 
 
+def nunito(weight, size):
+    out = io.BytesIO()
+    f = instantiateVariableFont(TTFont(BRAND / 'fonts' / 'nunito-latin.woff2'), {'wght': weight})
+    f.flavor = None
+    f.save(out)
+    return ImageFont.truetype(io.BytesIO(out.getvalue()), size)
+
+
 def reference(results, k=2):
     """Each keychain as printed, with its colours in the order of the filament slots. k: pixels per unit of the layout."""
-    def font(weight, size):
-        out = io.BytesIO()
-        f = instantiateVariableFont(TTFont(BRAND / 'fonts' / 'nunito-latin.woff2'), {'wght': weight})
-        f.flavor = None
-        f.save(out)
-        return ImageFont.truetype(io.BytesIO(out.getvalue()), size * k)
-    head, code, text = font(900, 40), font(900, 30), font(600, 25)
+    head, code, text = nunito(900, 40 * k), nunito(900, 30 * k), nunito(600, 25 * k)
     W, H = 1720, 900
     sheet = Image.new('RGB', (2 * W * k, 2 * H * k), '#eef2f6')
     draw = ImageDraw.Draw(sheet)
