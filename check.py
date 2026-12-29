@@ -58,7 +58,7 @@ BANNED_JS_SINKS = re.compile(
 INLINE_STYLE_WRITE = re.compile(
     r"\.style\s*[.=]|setAttribute\s*\(\s*['\"]style['\"]"
 )
-VIZ_COLOUR_RULE = re.compile(r"^\.viz-m-([a-z][a-z0-9]*)\s*\{\s*--c:\s*(#[0-9a-f]{6});\s*\}$", re.M)
+VIZ_COLOUR_RULE = re.compile(r"^\.viz-m-([a-z][a-z0-9]*)(?:,\s*\.m-\1)?\s*\{\s*--c:\s*(#[0-9a-f]{6});\s*\}$", re.M)
 ID = re.compile(r"^[a-z][a-z0-9]*$")
 
 errors = []
