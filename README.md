@@ -23,7 +23,7 @@ In European Portuguese, like the sites:
 | `vizinho.js`, `vizinho.css` | Cross-promotion widget ("vizinho"): peeking mascot with a collapsible mini speech bubble on desktop, collapsed by default on mobile, with an inline fallback before `<footer>` when `#install-bar` is visible or `data-defer` is set. Picks one public sibling site per visit from same-origin `group.json` via a fair shuffle queue | Any site of the group |
 | `license-bar.js`, `license-bar.css` | Optional non-persistent commercial-licensing notice bar. Appears once (or up to `data-max-views` times) below `<header>` (or inside `[data-license-slot]`), then stores `oce.license.ack` in `localStorage` with a 90-day TTL | `ceme` and `nap` |
 | `fonts/nunito-latin.woff2`, `fonts/OFL-Nunito.txt` | Nunito, latin subset, with its licence | The sites set in Nunito |
-| `brindes/` | Keychains made from four mascots: `build.py`, the SVG, STL and 3MF files it writes, and `d3d/`, the folder for the print shop. How to change them is in [`brindes/AGENTS.md`](brindes/AGENTS.md) | No site: for print shops |
+| `brindes/` | Keychains made from four mascots, fridge magnets from seven and a sticker for the chargers: `build.py`, the SVG, STL and 3MF files it writes, and `d3d/`, the folder for the print shop; `stickers.py` with its files in `autocolantes/`, and `magnets.py` with those in `imanes/`. How to change them is in [`brindes/AGENTS.md`](brindes/AGENTS.md) | No site: for print shops |
 | `.claude/skills/publish-site/` | Agent skill and checker for getting a site found by search engines and AI assistants: what to fix, and how to submit it | Maintainers and agents working in this repo |
 | `SHA256SUMS` | sha256 of every file above that a site serves | `check.py` |
 | `check.py` | Checks the kit, or a site's copy of it | CI here and in each site |
@@ -73,7 +73,7 @@ A release is a `vX.Y.Z` tag on `main`. Dependabot's `gitsubmodule` updater propo
 ## Licences
 
 - Code and text (`install.js`, `vizinho.js`, `vizinho.css`, `license-bar.js`, `license-bar.css`, `check.py`, `group.json`, the docs): [MIT](LICENSE).
-- **The mascots are not licensed.** Each file in `grupo/` is the brand of its own site of the group and may not be reused apart from a link to that site. The same goes for the keychain drawings in `brindes/`; only `build.py` is MIT. `grupo/pano.svg` is the logo of the [Panoramax](https://panoramax.fr/) project, under that project's terms.
+- **The mascots are not licensed.** Each file in `grupo/` is the brand of its own site of the group and may not be reused apart from a link to that site. The same goes for the keychain, sticker and magnet drawings in `brindes/`; only `build.py`, `stickers.py` and `magnets.py` are MIT. `grupo/pano.svg` is the logo of the [Panoramax](https://panoramax.fr/) project, under that project's terms.
 - Nunito: [SIL Open Font License 1.1](fonts/OFL-Nunito.txt), shipped next to the font. A site that serves the font serves the licence with it.
 
 ## Contributing
