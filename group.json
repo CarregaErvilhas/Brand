@@ -104,12 +104,12 @@
         }
       },
       "desc": {
-        "pt": "Pergunta ao ChatGPT ou ao Claude quanto custa carregar e onde fica mais barato. O ohmigo conhece os preços de todos os postos públicos do país, dentro e fora da rede MOBI.E.",
-        "en": "Ask ChatGPT or Claude what a charge costs and where it's cheapest. ohmigo knows the prices of every public charger in the country, on the MOBI.E network and off it."
+        "pt": "Pergunta ao ChatGPT ou ao Claude quanto custa carregar e onde fica mais barato, em todos os postos públicos do país, dentro e fora da rede MOBI.E. Também sabe responder sobre o carro elétrico, painéis solares, baterias, aquecimento e renováveis.",
+        "en": "Ask ChatGPT or Claude what a charge costs and where it's cheapest, at every public charger in the country, on the MOBI.E network and off it. It can also answer questions on electric cars, solar panels, batteries, heating and renewables."
       },
       "short": {
-        "pt": "Pergunta ao ChatGPT ou ao Claude quanto custa carregar e onde fica mais barato.",
-        "en": "Ask ChatGPT or Claude what charging costs and where it's cheapest."
+        "pt": "Pergunta ao teu assistente onde carregar mais barato, e sobre carros elétricos e energia.",
+        "en": "Ask your AI assistant where charging is cheapest, and about electric cars and energy."
       }
     },
     {
@@ -133,12 +133,12 @@
         }
       },
       "desc": {
-        "pt": "O conhecimento por trás dos outros: a lei, as normas e as regras da mobilidade elétrica em Portugal, escritas para assistentes de IA. Cada facto com a sua fonte.",
-        "en": "The knowledge behind the others: the law, the standards and the rules of electric mobility in Portugal, written for AI assistants. Every fact with its source."
+        "pt": "O conhecimento por trás dos outros: a lei, as normas e as regras da mobilidade elétrica e da energia em Portugal, escritas para assistentes de IA. Cada facto com a sua fonte.",
+        "en": "The knowledge behind the others: the law, the standards and the rules of electric mobility and energy in Portugal, written for AI assistants. Every fact with its source."
       },
       "short": {
-        "pt": "A lei e as regras da mobilidade elétrica, escritas para assistentes de IA.",
-        "en": "The law and rules of electric mobility, written for AI assistants."
+        "pt": "A lei e as regras do carro elétrico e da energia, escritas para assistentes de IA.",
+        "en": "The law and rules on electric cars and energy, written for AI assistants."
       }
     },
     {
@@ -221,8 +221,8 @@
         }
       },
       "desc": {
-        "pt": "As energias renováveis em Portugal explicadas a quem as quer usar: painéis, vento, água, geotermia, baterias e comunidades de energia. Cada facto com a lei e a fonte.",
-        "en": "Renewable energy in Portugal explained for the people who want to use it: solar panels, wind, water, geothermal, batteries and energy communities. Every fact with the law and its source."
+        "pt": "As energias renováveis em Portugal explicadas a quem as quer usar: painéis, vento, água, geotermia, baterias, aquecimento, tarifas e comunidades de energia. Cada facto com a lei e a fonte.",
+        "en": "Renewable energy in Portugal explained for the people who want to use it: solar panels, wind, water, geothermal, batteries, heating, tariffs and energy communities. Every fact with the law and its source."
       },
       "short": {
         "pt": "Sol, vento, água e calor da terra em Portugal, com a lei e a fonte.",
