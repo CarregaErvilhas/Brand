@@ -6,6 +6,10 @@
 //   #install-bar         banner shown on phones, data-install-key = storage key;
 //                        optional data-install-defer keeps it hidden on load
 //   #install-dialog      the steps, one [data-install-hint] block per browser;
+//                        optional [data-install-android-app] block shown first
+//                        on Android browsers to recommend the native Android
+//                        app(s), with a [data-install-pwa] secondary button to
+//                        install just this site (PWA) instead;
 //                        optional [data-install-status] (role="status") outside
 //                        [data-install-copy] and outside hidden [data-install-hint]
 //                        blocks (or inside each visible hint/language scope)
@@ -40,7 +44,15 @@
     return /Mobi/.test(ua) ? 'android' : 'desktop';
   }
 
-  if (typeof document === 'undefined') { root.installHint = installHint; return; }
+  function isAndroidHint(h) {
+    return h === 'android' || h === 'samsung' || h === 'android-firefox';
+  }
+
+  if (typeof document === 'undefined') {
+    root.installHint = installHint;
+    root.isAndroidHint = isAndroidHint;
+    return;
+  }
 
   // Already opened from the home screen: nothing to offer.
   if (matchMedia('(display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui)').matches || navigator.standalone === true) return;
@@ -73,9 +85,14 @@
     hideBar();
   }
 
+  function hasAndroidAppBlock(d) {
+    return !!(d && d.querySelector && d.querySelector('[data-install-android-app]'));
+  }
+
   function showSteps() {
     var d = document.getElementById('install-dialog');
     if (!d) return;
+    each('#install-dialog [data-install-android-app]', function (b) { b.hidden = true; });
     each('#install-dialog [data-install-hint]', function (b) {
       b.hidden = b.getAttribute('data-install-hint').split(' ').indexOf(hint) < 0;
     });
@@ -84,16 +101,30 @@
     if (!d.open) d.showModal();
   }
 
-  function open() {
+  function showAndroidApp() {
+    var d = document.getElementById('install-dialog');
+    if (!d) return false;
+    if (!hasAndroidAppBlock(d)) return false;
+    each('#install-dialog [data-install-hint]', function (b) { b.hidden = true; });
+    each('#install-dialog [data-install-android-app]', function (b) { b.hidden = false; });
+    each('#install-dialog [data-install-status]', function (s) { s.textContent = ''; });
+    if (!d.open) d.showModal();
+    return true;
+  }
+
+  function openPwa() {
     snooze();
     hideBar();
+    var d = document.getElementById('install-dialog');
     // The Web Install API, where it exists, is the browser's own dialog. It
     // must run inside the click, so nothing is awaited before it.
     if (typeof navigator.install === 'function') {
+      if (d && d.open) d.close();
       navigator.install().then(installed, function (e) { if (!e || e.name !== 'AbortError') showSteps(); });
       return;
     }
     if (deferred) {
+      if (d && d.open) d.close();
       // Single use: drop it before waiting for the answer.
       var e = deferred;
       deferred = null;
@@ -104,6 +135,13 @@
     showSteps();
   }
 
+  function open() {
+    snooze();
+    hideBar();
+    if (isAndroidHint(hint) && showAndroidApp()) return;
+    openPwa();
+  }
+
   addEventListener('beforeinstallprompt', function (e) {
     e.preventDefault(); // our banner replaces Chrome's mini-infobar
     deferred = e;
@@ -111,9 +149,10 @@
   addEventListener('appinstalled', installed);
 
   document.addEventListener('click', function (ev) {
-    var b = ev.target.closest && ev.target.closest('[data-install-open], [data-install-dismiss], [data-install-close], [data-install-copy]');
+    var b = ev.target.closest && ev.target.closest('[data-install-open], [data-install-pwa], [data-install-dismiss], [data-install-close], [data-install-copy]');
     if (!b) return;
     if (b.hasAttribute('data-install-open')) open();
+    else if (b.hasAttribute('data-install-pwa')) openPwa();
     else if (b.hasAttribute('data-install-dismiss')) { snooze(); hideBar(); }
     else if (b.hasAttribute('data-install-close')) { var d = document.getElementById('install-dialog'); if (d) d.close(); }
     else if (b.hasAttribute('data-install-copy')) {
